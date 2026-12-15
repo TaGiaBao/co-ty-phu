@@ -175,8 +175,8 @@ func build(p_board: Array) -> void:
 	var st := Stadium.new()
 	st.scale = Vector2.ONE * CORNER_SCALE[20]
 	st.position = tile_pos(20) + Vector2(0, -4)
+	tops[20] = st.position - Vector2(0, (Stadium.RY + 6.0) * CORNER_SCALE[20])  # tính trước khi chuyển lớp
 	_stand(st, tile_pos(20) + Vector2(0, -30))
-	tops[20] = st.position - Vector2(0, (Stadium.RY + 6.0) * CORNER_SCALE[20])
 	# Tên công trình đặt ngay phía trên nóc mỗi công trình góc
 	_corner_label(10, "NHÀ TÙ / THĂM NUÔI", tops[10])
 	_corner_label(20, "SÂN VẬN ĐỘNG TRỐNG ĐỒNG", tops[20])
@@ -556,13 +556,13 @@ func _inside_board(p: Vector2) -> bool:
 ## Đồ quán trà đá bày trên vỉa hè quanh bàn cờ
 func _street_props() -> void:
 	var items := [
-		["res://assets/05_Environment_And_VFX/deco_chairs.png", Vector2(540, 150), 1.6],
-		["res://assets/04_Items_And_Currency/item_tra_da.png", Vector2(705, 215), 0.85],
-		["res://assets/04_Items_And_Currency/item_tra_da.png", Vector2(430, 240), 0.75],
-		["res://assets/05_Environment_And_VFX/veh_cub.png", Vector2(1500, 190), 1.5],
-		["res://assets/04_Items_And_Currency/item_tra_da.png", Vector2(1385, 235), 0.8],
-		["res://assets/05_Environment_And_VFX/deco_banh_mi.png", Vector2(500, 975), 1.4],
-		["res://assets/05_Environment_And_VFX/veh_dream.png", Vector2(1530, 1000), 1.5],
+		["res://assets/05_Environment_And_VFX/deco_chairs.png", Vector2(565, 92), 1.3],
+		["res://assets/04_Items_And_Currency/item_tra_da.png", Vector2(700, 140), 0.8],
+		["res://assets/04_Items_And_Currency/item_tra_da.png", Vector2(430, 205), 0.7],
+		["res://assets/05_Environment_And_VFX/veh_cub.png", Vector2(1500, 175), 1.4],
+		["res://assets/04_Items_And_Currency/item_tra_da.png", Vector2(1385, 220), 0.75],
+		["res://assets/05_Environment_And_VFX/deco_banh_mi.png", Vector2(575, 1015), 1.25],
+		["res://assets/05_Environment_And_VFX/veh_dream.png", Vector2(1520, 1010), 1.4],
 	]
 	for d in items:
 		var sh := Polygon2D.new()
@@ -582,7 +582,7 @@ func _street_props() -> void:
 		s.scale = Vector2.ONE * d[2]
 		decor.add_child(s)
 	# thêm vài ghế đẩu nhựa lẻ
-	for st in [[Vector2(740, 105), Color("#d9342b")], [Vector2(1300, 140), Color("#1f6fd0")], [Vector2(1180, 110), Color("#d9342b")], [Vector2(640, 1000), Color("#1f6fd0")]]:
+	for st in [[Vector2(760, 70), Color("#d9342b")]]:
 		var stool := Street.Stool.new(st[1], Vector2(70, 50))
 		stool.position = st[0]
 		stool.size = Vector2(70, 50)
@@ -645,7 +645,7 @@ func apply_snapshot(snap: Dictionary, player_colors: Dictionary) -> void:
 				# ô có chủ: dải đổi sang màu chủ đất; tiền thuê chỉ hiện khi đã có nhà (ô đất thường) hoặc với bến xe/biển/điện nước
 				pst.bg_color = oc
 				var show_rent := int(t.get("level", 0)) > 0 or str(board[i].get("kind", "")) != "PROPERTY"
-				if sl and not show_rent:
+				if sl and (not show_rent or int(t.get("rent", 0)) <= 0):
 					sl.text = ""
 				if sl and show_rent and int(t.get("rent", 0)) > 0:
 					sl.text = "THUÊ " + Game.fmt_short(float(t["rent"])).to_upper()
@@ -660,6 +660,10 @@ func apply_snapshot(snap: Dictionary, player_colors: Dictionary) -> void:
 					sl.add_theme_color_override("font_color", plate.get_meta("sub_color"))
 					sl.add_theme_constant_override("outline_size", 0)
 					sl.add_theme_font_size_override("font_size", int(plate.get_meta("sub_size", 26)))
+		if plate != null and is_instance_valid(plate) and int(t.get("festival", 0)) > 0:
+			var fl: Label = plate.get_meta("sub_label") if plate.has_meta("sub_label") else null
+			if fl:
+				fl.text = ("🎉×%d  " % int(t["festival"])) + fl.text
 		var lv := int(t.get("level", 0))
 		tile_house[i].visible = lv > 0
 		if lv > 0:
@@ -978,30 +982,13 @@ func _unhandled_input(ev: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 
 
+## Lễ hội: không còn nhãn bay lơ lửng đè lên ô — hiện "🎉×N" ngay trên dải tiền thuê (xem apply_snapshot)
 func _set_festival(i: int, mult: int) -> void:
-	var on := mult > 0
-	if festival_marks.has(i) and festival_marks[i].get_meta("mult", 0) != mult:
-		festival_marks[i].queue_free()
-		festival_marks.erase(i)
-	if not on:
-		if festival_marks.has(i):
-			festival_marks[i].queue_free()
-			festival_marks.erase(i)
-		return
 	if festival_marks.has(i):
-		return
-	var l := _flat_label("🎉 LỄ HỘI ×%d" % mult, 20 if mult < 10 else 24, Color("#be185d") if mult < 10 else Color("#dc2626"))
-	l.set_meta("mult", mult)
-	l.autowrap_mode = TextServer.AUTOWRAP_OFF
-	l.size = Vector2(140, 30)
-	l.position = tile_point(i, 0.5, NAME_D) - Vector2(70, 70)
-	l.z_index = 50
-	decor.add_child(l)
-	festival_marks[i] = l
-	var tw := l.create_tween().set_loops()
-	tw.tween_property(l, "position:y", l.position.y - 8, 0.6)
-	tw.tween_property(l, "position:y", l.position.y, 0.6)
-
+		if is_instance_valid(festival_marks[i]):
+			festival_marks[i].queue_free()
+		festival_marks.erase(i)
+	var _unused := mult
 
 func _owner_hex(oid) -> String:
 	if oid == null or oid == "":
