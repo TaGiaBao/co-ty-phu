@@ -779,7 +779,7 @@ func _property_card(i: int, parent: Control) -> void:
 	elif kind == "BEACH":
 		parent.add_child(_ink("Thuê: 300k / 600k / 1.2tr theo số bãi biển cùng chủ. Không xây nhà.", 14, C_INK, true))
 	elif kind == "TRANSPORT":
-		parent.add_child(_ink("Thuê: 250k / 500k / 1tr / 2tr theo số bến xe, ga, sân bay cùng chủ.\nKẹt xe giờ cao điểm: phí ×2.", 14, C_INK, true))
+		parent.add_child(_ink("Thuê: 250k / 500k / 1tr theo số bến xe, ga cùng chủ (có đủ 3 là thắng độc quyền).\nKẹt xe giờ cao điểm: phí ×2.", 14, C_INK, true))
 	elif kind == "UTILITY":
 		parent.add_child(_ink("Thuê: tổng xúc xắc × 40k (× 100k nếu sở hữu cả Điện Lực và Cấp Nước).", 14, C_INK, true))
 	elif kind == "TAX":

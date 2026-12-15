@@ -58,10 +58,11 @@ const PAWN_HEIGHT := 104.0
 const STRIP_D := 0.64          # dải giá chiếm d ∈ [STRIP_D, 1]
 const NAME_D := 0.34
 const CORNER_FOOT_DY := 52.0   # chân công trình lệch xuống từ tâm bệ
-const CORNER_SCALE := {0: 1.25, 10: 1.3, 20: 1.3, 30: 1.15}
+const CORNER_SCALE := {0: 1.0, 10: 0.86, 20: 1.3, 30: 0.95}
 ## Bệ góc lòi ra ngoài bàn (đơn vị ô): nhà tù lòi xuống trái, sân bay lòi xuống phải, sân vận động lòi lên trên
 const CORNER_EXT := {10: 1.15, 20: 1.2, 30: 1.15}
 const PLATFORM_THICK := 22.0
+const PLATFORM_TOP := {10: Color("#d9d6cf"), 20: Color("#bfe3b0"), 30: Color("#dde3ea")}
 
 var board: Array = []
 var manifest: Dictionary = {}
@@ -179,7 +180,7 @@ func build(p_board: Array) -> void:
 		decor.add_child(cd)
 	# Logo + bộ thẻ đặt lại vị trí để chừa chỗ khu điều khiển giữa bàn
 	_prop("logo", ctr + (Vector2(1000, 292) - ctr) * shrink, 0.68)
-	_prop("deck_co_hoi", ctr + (Vector2(1000, 840) - ctr) * shrink, 0.66)
+	# (bỏ chồng thẻ Cơ Hội giữa bàn: hay bị nhà ở cạnh gần che; thẻ vẫn bật lên khi rút)
 	_street_props()
 
 	for i in 40:
@@ -187,10 +188,11 @@ func build(p_board: Array) -> void:
 
 	# Công trình 4 góc: đứng gọn giữa ô góc (ô góc đã phóng to), gốc lùi sau tâm ô để quân đứng góc luôn ở phía trước
 	var tops := {}
-	_corner_sprite("corner_0", 0, tile_pos(0) + Vector2(0, CORNER_FOOT_DY), CORNER_SCALE[0])
+	# Công trình vẽ bằng code (nét, không lỗi cắt ảnh): cổng Xuất Phát, nhà tù, sân bay
+	_corner_art("go", 0, tile_pos(0) + Vector2(-6, -4))
 	# nhà tù lệch về mép ngoài (trái) để mái không lấn chữ ô 11
-	tops[10] = _corner_sprite("corner_10", 10, platform_center(10) + Vector2(-18, CORNER_FOOT_DY + 16), CORNER_SCALE[10])
-	tops[30] = _corner_sprite("corner_20", 30, platform_center(30) + Vector2(14, CORNER_FOOT_DY + 14), CORNER_SCALE[30])  # hình sân bay
+	tops[10] = _corner_art("jail", 10, platform_center(10) + Vector2(-16, 12))
+	tops[30] = _corner_art("airport", 30, platform_center(30) + Vector2(0, 4))
 	# Góc 20: Sân Vận Động Trống Đồng (vẽ bằng code)
 	var st := Stadium.new()
 	st.scale = Vector2.ONE * CORNER_SCALE[20]
@@ -248,7 +250,8 @@ func _build_tile(i: int) -> void:
 			var src: int = ICON_SRC[i]
 			var info: Dictionary = manifest.get("tiles", {}).get(str(src), {})
 			if not info.is_empty():
-				var sc := 0.78
+				# thu cho vừa bề ngang ô (không tràn sang ô bên cạnh)
+				var sc := minf(0.78, (W - 2.0 * GAP) * ((R - T) / N).length() * 0.82 / float(info["w"]))
 				var ic := _sprite("tile_%d" % src, ibase - Vector2(info["w"] * 0.5, info["h"] * 0.92) * sc)
 				ic.scale *= sc
 				_stand(ic, ibase)
@@ -329,7 +332,7 @@ func _tile_label(i: int, def: Dictionary) -> void:
 	var name_txt := short_name(def)
 	if kind == "PROPERTY":
 		var nh := _holder(i, NAME_D, x_axis, y_axis)
-		var nl := _sign_text(name_txt.to_upper(), 27, Color("#1f2937"))
+		var nl := _sign_text(name_txt.to_upper(), _fit_size(name_txt.to_upper(), 27, width_len * 0.94), Color("#1f2937"))
 		nl.size = Vector2(width_len * 0.98, depth_len * 0.5)
 		nl.position = -nl.size * 0.5
 		nh.add_child(nl)
@@ -374,6 +377,22 @@ func _tile_label(i: int, def: Dictionary) -> void:
 		plate.set_meta("sub_text", sub.to_upper())
 		plate.set_meta("sub_color", sub_color)
 		plate.set_meta("sub_size", 30 if kind == "PROPERTY" else 22)
+
+
+## Cỡ chữ lớn nhất ≤ max_size sao cho từ dài nhất vừa bề ngang (không ngắt giữa từ như "LANDM/ARK")
+func _fit_size(text: String, max_size: int, width: float) -> int:
+	var f := UIKit.sign_font()
+	var size := max_size
+	while size > 14:
+		var ok := true
+		for word in text.split(" "):
+			if f.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > width:
+				ok = false
+				break
+		if ok:
+			break
+		size -= 1
+	return size
 
 
 func _holder(i: int, d: float, x_axis: Vector2, y_axis: Vector2) -> Node2D:
@@ -454,6 +473,16 @@ func _corner_label(_i: int, text: String, top_center: Vector2) -> void:
 	lbl.position = Vector2(clampf(top_center.x, 200.0, 1880.0), top_center.y) - Vector2(190, 40)
 	lbl.z_index = 20  # nổi trên lớp công trình/quân cờ
 	decor.add_child(lbl)
+
+
+## Công trình góc vẽ bằng code đặt tại center (tâm bệ); trả về điểm giữa nóc để đặt tên
+func _corner_art(kind: String, corner: int, center: Vector2) -> Vector2:
+	var art := CornerArt.new(kind)
+	art.scale = Vector2.ONE * float(CORNER_SCALE[corner])
+	art.position = center
+	var top := center + art.top_point() * art.scale
+	_stand(art, center + Vector2(0, -30))
+	return top
 
 
 ## Hình công trình góc: chân (giữa đáy ảnh) đặt tại foot, phóng theo sc; trả về điểm giữa nóc
@@ -550,7 +579,21 @@ func _draw() -> void:
 		# hai mặt thành phía trước (đậm nhạt khác nhau cho khối nổi)
 		draw_colored_polygon(PackedVector2Array([top[3], top[2], side[2], side[3]]), Color("#9c8a6c"))
 		draw_colored_polygon(PackedVector2Array([top[2], top[1], side[1], side[2]]), Color("#857458"))
-		draw_colored_polygon(top, TILE_CORNER)
+		draw_colored_polygon(top, PLATFORM_TOP[k])
+		# viền trong + họa tiết mặt bệ (sân cỏ kẻ sọc / sân gạch / bê tông)
+		var inner := PackedVector2Array([P(r[0] + 0.16, r[2] + 0.16), P(r[1] - 0.16, r[2] + 0.16), P(r[1] - 0.16, r[3] - 0.16), P(r[0] + 0.16, r[3] - 0.16)])
+		var il := inner.duplicate()
+		il.append(inner[0])
+		draw_polyline(il, Color(PLATFORM_TOP[k]).darkened(0.12), 2.0)
+		var steps: int = int((r[1] - r[0]) / 0.35)
+		for q in steps:
+			if k == 20 and q % 2 == 0:
+				var sa: float = r[0] + 0.16 + q * 0.35
+				var sb: float = minf(sa + 0.35, r[1] - 0.16)
+				draw_colored_polygon(PackedVector2Array([P(sa, r[2] + 0.16), P(sb, r[2] + 0.16), P(sb, r[3] - 0.16), P(sa, r[3] - 0.16)]), Color(1, 1, 1, 0.07))
+			elif k != 20:
+				var sx: float = r[0] + 0.16 + q * 0.35
+				draw_line(P(sx, r[2] + 0.16), P(sx, r[3] - 0.16), Color(0, 0, 0, 0.05), 1.0)
 		draw_line(top[0], top[1], Color(1, 1, 1, 0.75), 2.0)
 		draw_line(top[0], top[3], Color(1, 1, 1, 0.55), 2.0)
 		var tl := top.duplicate()
@@ -718,7 +761,9 @@ func apply_snapshot(snap: Dictionary, player_colors: Dictionary) -> void:
 			if tile_house[i].texture:
 				tile_house[i].offset = Vector2(0, -tile_house[i].texture.get_height() * 0.5 + 4)
 			# Landmark: to hơn
-			tile_house[i].scale = Vector2(0.95, 0.95) if lv >= 4 else Vector2(0.85, 0.85)
+			var near_side: bool = i / 10 == 0 or i / 10 == 3
+			var hs: float = (0.95 if lv >= 4 else 0.85) * (0.8 if near_side else 1.0)  # cạnh gần: nhỏ hơn để không chen vào giữa bàn/cổng
+			tile_house[i].scale = Vector2(hs, hs)
 		_set_festival(i, int(t.get("festival", 0)))
 		# ---- Hiệu ứng: nhà mọc lên, mua đất, Landmark
 		var owner_s: String = str(oid) if oid != null else ""
@@ -1077,6 +1122,11 @@ func _make_clouds() -> void:
 
 
 func _process(delta: float) -> void:
+	# quân đứng ở ô góc luôn vẽ trên công trình góc (không bị tường/mái che)
+	for pid in pawns:
+		var pw: Node2D = pawns[pid]
+		if is_instance_valid(pw):
+			pw.z_index = 1 if int(pawn_tile.get(pid, -1)) % 10 == 0 else 0
 	for k in _clouds.size():
 		var c := _clouds[k]
 		if not is_instance_valid(c):

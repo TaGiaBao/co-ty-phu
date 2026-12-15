@@ -18,7 +18,7 @@ func _ready() -> void:
 	var cols := ["#22c55e", "#3b82f6", "#f59e0b", "#e11d74"]
 	var chars := ["GRAB", "THO_NU", "ANH_NAM", "VAN_PHONG"]
 	var players := []
-	var pos := [0, 11, 24, 37]
+	var pos := [0, 10, 20, 30]
 	for k in 4:
 		players.append({"id": "p%d" % k, "name": ["Tèo Grab", "Cô Tư", "Bác Ba", "Chú Bảy"][k], "character": chars[k], "color": cols[k],
 			"money": 9000000 - k * 1500000, "tileIndex": pos[k], "isBot": k > 0, "connected": true, "itemCount": 1})
