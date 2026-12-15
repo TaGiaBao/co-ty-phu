@@ -328,7 +328,7 @@ describe("Luật kiểu ZingPlay", () => {
     expect(e.winReason).toBe("MONOPOLY_SIDE");
 
     const s2 = setup();
-    for (const i of [15, 25, 35]) s2.e.tiles[i].owner = s2.a.id;
+    for (const i of [15, 25]) s2.e.tiles[i].owner = s2.a.id;
     s2.a.tileIndex = 2;
     s2.rng.push(1, 2); // → 5
     s2.e.roll(s2.a.id);

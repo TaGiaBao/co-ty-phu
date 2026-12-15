@@ -65,7 +65,7 @@ Luật chơi theo kiểu Cờ Tỷ Phú ZingPlay; đồ họa riêng của game 
 - **Sân Bay Quốc Tế** (ô 20): lượt sau được bay tới bất kỳ ô nào, gửi message `travel {targetTile}`.
 - **Dừng đúng Xuất Phát**: được xây miễn phí 1 cấp nhà trên một ô đất bất kỳ của mình.
 - **Thuế Thu Nhập**: 10% tổng tài sản, tối thiểu 500k.
-- **Thắng độc quyền** ngay lập tức khi sở hữu một trong ba thứ: trọn 3 cụm màu, mọi ô mua được trên một hàng, hoặc cả 4 bến xe/ga/sân bay.
+- **Thắng độc quyền** ngay lập tức khi sở hữu một trong ba thứ: trọn 3 cụm màu, mọi ô mua được trên một hàng, hoặc cả 3 bến xe/ga.
 - Vật phẩm mới **Thẻ Thiên thần**: tự miễn 1 lần trả tiền thuê.
 - Snapshot có thêm `offer {kind: BUY|UPGRADE|TAKEOVER|FREE_UPGRADE, tile, cost, maxLevel}` và `winReason`. Action mới: `property_action TAKEOVER`.
 - **Màu người chơi**: chọn ở sảnh hoặc trong phòng chờ (`set_color`, `set_character`). Màu không được trùng, nhân vật thì được. Nhà trên bàn cờ được tô theo màu chủ đất; ảnh nhà được tạo bằng `python tools/recolor_houses.py` vào `client/assets/02_Dice_And_Board/owned/`.

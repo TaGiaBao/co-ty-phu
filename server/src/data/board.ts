@@ -26,9 +26,9 @@ const K = 1000;
 
 /**
  * Giá thành phố tăng dần theo chiều kim đồng hồ (thứ tự 0 → 39), từ 600k tới 4tr.
- * Tiền thuê & phí xây suy ra từ thứ hạng k (0..21) để mọi ô sau luôn đắt hơn ô trước.
+ * Tiền thuê & phí xây suy ra từ thứ hạng k (0..22) để mọi ô sau luôn đắt hơn ô trước.
  */
-const CITY_COUNT = 22;
+const CITY_COUNT = 23;
 /** Hệ số tiền thuê toàn bàn (cân bằng tốc độ ván — xem tools/balance_sim.ts) */
 const RENT_SCALE = Number(process.env.CTP_RENT_SCALE ?? 1.3);
 let cityRank = 0;
@@ -85,7 +85,7 @@ export const BOARD: TileDef[] = [
   p(32, "Lăng Bác", "DO"),
   beach(33, "Biển Phú Quốc"),
   p(34, "Hồ Gươm (Tháp Rùa)", "DO"),
-  { index: 35, kind: "TRANSPORT", name: "Sân Bay Tân Sơn Nhất", price: 2000 * K, rent: [250 * K] },
+  p(35, "Nhà Thờ Đức Bà", "VANG"), // thay Sân Bay Tân Sơn Nhất (bàn đã có Sân Bay Quốc Tế ở góc 30)
   { index: 36, kind: "CO_HOI", name: "Cơ Hội" },
   p(37, "Chợ Bến Thành", "VANG"),
   { index: 38, kind: "TAX", name: "Thuế Đặc Biệt / Trà Đá", tax: 1000 * K },

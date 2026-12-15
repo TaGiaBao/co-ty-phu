@@ -1224,7 +1224,7 @@ const RULES_TEXT := """• Bắt đầu với 15 triệu; người đi sau đư�
 • Đủ cụm màu: thuê ×2. BÃI BIỂN: càng nhiều bãi thuê càng cao.
 • SÂN VẬN ĐỘNG TRỐNG ĐỒNG: tổ chức lễ hội ×3; tổ chức lại cùng thành phố ×4 → ×6 → ×10 → ×20.
 • SÂN BAY QUỐC TẾ: lượt sau bay tới ô bất kỳ. Thuế Thu Nhập: 10% tổng tài sản.
-• THẮNG ĐỘC QUYỀN ngay khi sở hữu: 3 cụm màu, HOẶC trọn một hàng, HOẶC cả 4 bến xe/ga/sân bay, HOẶC cả 3 bãi biển.
+• THẮNG ĐỘC QUYỀN ngay khi sở hữu: 3 cụm màu, HOẶC trọn một hàng, HOẶC cả 3 bến xe/ga, HOẶC cả 3 bãi biển.
 • Tung đôi được tung tiếp; 3 lần đôi liên tiếp vào tù. Ra tù: tung đôi, nộp 500k, hoặc dùng Chìa khóa.
 • Thiếu tiền: bán nhà, thế chấp đất để trả; không trả được thì phá sản. Hết 30 vòng: ai giàu nhất thắng.
 • Rê chuột lên ô để xem chủ, mức thuê, lễ hội. Nhấn vào ô để xem chi tiết."""
@@ -1837,7 +1837,7 @@ func _show_game_over(s: Dictionary) -> void:
 		v.add_child(pic)
 		v.add_child(_ink("%s LÀ TỶ PHÚ!" % w["name"], 26, Color("#b45309"), true))
 		var why := {"MONOPOLY_GROUPS": "Thắng ĐỘC QUYỀN: sở hữu trọn 3 cụm màu!", "MONOPOLY_SIDE": "Thắng ĐỘC QUYỀN: sở hữu trọn một hàng!",
-			"MONOPOLY_TRANSPORT": "Thắng ĐỘC QUYỀN: sở hữu cả 4 bến xe, ga, sân bay!",
+			"MONOPOLY_TRANSPORT": "Thắng ĐỘC QUYỀN: sở hữu cả 3 bến xe, ga!",
 			"MONOPOLY_BEACH": "Thắng ĐỘC QUYỀN DU LỊCH: sở hữu cả 3 bãi biển!", "LAST_STANDING": "Mọi đối thủ đã phá sản.",
 			"NET_WORTH": "Hết số vòng — giàu nhất bàn."}
 		v.add_child(_ink(why.get(s.get("winReason", ""), ""), 16, Color("#be185d"), true))

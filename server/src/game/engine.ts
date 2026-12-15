@@ -988,7 +988,7 @@ export class GameEngine {
     this.finishGame(alive[0]?.id ?? null, "NET_WORTH", alive.map((p) => p.id));
   }
 
-  /** Thắng độc quyền: 3 cụm màu, trọn một cạnh bàn, hoặc cả 4 bến bãi/sân bay */
+  /** Thắng độc quyền: 3 cụm màu, trọn một cạnh bàn, hoặc cả 3 bến xe/ga */
   monopolyOf(playerId: string): WinReason | null {
     const owns = (i: number) => this.tiles[i].owner === playerId;
     const groups = [...new Set(BOARD.filter((b) => b.group).map((b) => b.group!))];
@@ -1007,7 +1007,7 @@ export class GameEngine {
     const reason = this.monopolyOf(p.id);
     if (!reason) return;
     const others = this.activePlayers().filter((o) => o.id !== p.id).sort((a, b) => this.netWorth(b) - this.netWorth(a));
-    const label = { MONOPOLY_GROUPS: "độc quyền 3 cụm màu", MONOPOLY_SIDE: "độc quyền trọn một hàng", MONOPOLY_TRANSPORT: "độc quyền 4 bến bãi", MONOPOLY_BEACH: "độc quyền du lịch biển" }[reason as "MONOPOLY_SIDE"];
+    const label = { MONOPOLY_GROUPS: "độc quyền 3 cụm màu", MONOPOLY_SIDE: "độc quyền trọn một hàng", MONOPOLY_TRANSPORT: "độc quyền 3 bến xe", MONOPOLY_BEACH: "độc quyền du lịch biển" }[reason as "MONOPOLY_SIDE"];
     this.log(p, `THẮNG ĐỘC QUYỀN — ${label}!`, "SYSTEM");
     this.finishGame(p.id, reason, [p.id, ...others.map((o) => o.id)]);
   }

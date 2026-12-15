@@ -158,21 +158,28 @@ func build(p_board: Array) -> void:
 		_build_tile(i)
 
 	# Công trình 4 góc
+	# Công trình 4 góc đứng trong lớp chiều sâu (gốc hơi lùi sau tâm ô để quân đứng góc luôn ở phía trước)
+	var tops := {}
 	for k in ["0", "10"]:
 		var cdef: Dictionary = manifest.get("corners", {}).get(k, {})
 		if not cdef.is_empty():
-			decor.add_child(_sprite("corner_" + k, Vector2(cdef["x"], cdef["y"])))
+			_stand(_sprite("corner_" + k, Vector2(cdef["x"], cdef["y"])), tile_pos(int(k)) + Vector2(0, -24))
+			tops[int(k)] = Vector2(cdef["x"] + cdef["w"] * 0.5, cdef["y"])
 	# Góc 30: Sân Bay Quốc Tế (dời hình sân bay từ góc 20 sang)
 	var air: Dictionary = manifest.get("corners", {}).get("20", {})
 	if not air.is_empty():
-		decor.add_child(_sprite("corner_20", Vector2(air["x"], air["y"]) - tile_pos(20) + tile_pos(30) + Vector2(0, -10)))
+		var atl := Vector2(air["x"], air["y"]) - tile_pos(20) + tile_pos(30) + Vector2(0, -10)
+		_stand(_sprite("corner_20", atl), tile_pos(30) + Vector2(0, -24))
+		tops[30] = atl + Vector2(air["w"] * 0.5, 0)
 	# Góc 20: Sân Vận Động Trống Đồng (vẽ bằng code)
 	var st := Stadium.new()
 	st.position = tile_pos(20) + Vector2(0, 6)
-	decor.add_child(st)
-	_corner_label(10, "NHÀ TÙ / THĂM NUÔI")
-	_corner_label(20, "SÂN VẬN ĐỘNG TRỐNG ĐỒNG")
-	_corner_label(30, "SÂN BAY QUỐC TẾ")
+	_stand(st, tile_pos(20) + Vector2(0, -24))
+	tops[20] = tile_pos(20) + Vector2(0, -78)
+	# Tên công trình đặt ngay phía trên nóc mỗi công trình góc
+	_corner_label(10, "NHÀ TÙ / THĂM NUÔI", tops.get(10, tile_pos(10) + Vector2(0, -120)))
+	_corner_label(20, "SÂN VẬN ĐỘNG TRỐNG ĐỒNG", tops[20])
+	_corner_label(30, "SÂN BAY QUỐC TẾ", tops.get(30, tile_pos(30) + Vector2(0, -120)))
 
 	highlight = Line2D.new()
 	highlight.width = 6
@@ -219,46 +226,44 @@ func _build_tile(i: int) -> void:
 		var info: Dictionary = manifest.get("tiles", {}).get(str(src), {})
 		if not info.is_empty():
 			var off := Vector2(info["x"], info["y"]) - tile_pos(src)
-			var ic := _sprite("tile_%d" % src, tile_pos(i) + off * 0.8 + shift)
+			var tl := tile_pos(i) + off * 0.8 + shift
+			var ic := _sprite("tile_%d" % src, tl)
 			ic.scale *= 0.8
-			decor.add_child(ic)
+			_stand(ic, tl + Vector2(info["w"] * 0.5, info["h"] * 0.9) * 0.8)
 	elif i == 4:
 		var m := Sprite2D.new()
 		m.texture = UIKit.tex(ASSET % "money")
 		m.scale = Vector2(0.42, 0.42)
 		m.scale *= 0.85
 		m.position = tile_point(i, 0.5, 0.5) + Vector2(0, -14) + shift
-		decor.add_child(m)
+		_stand(m, m.position + Vector2(0, 30))
 	elif i == 38:
 		var cup := Sprite2D.new()
 		cup.texture = UIKit.tex("res://assets/04_Items_And_Currency/item_tra_da.png")
 		cup.scale = Vector2(0.55, 0.55)
 		cup.scale *= 0.85
 		cup.position = tile_point(i, 0.5, 0.5) + Vector2(0, -24) + shift
-		decor.add_child(cup)
+		_stand(cup, cup.position + Vector2(0, 36))
 	elif i == 35:
-		var plane := Sprite2D.new()
-		var at := AtlasTexture.new()
-		at.atlas = UIKit.tex(ASSET % "corner_20")
-		at.region = Rect2(112, 20, 145, 120)
-		plane.texture = at
-		plane.scale = Vector2(0.72, 0.72)
-		plane.scale *= 0.82
-		plane.position = tile_point(i, 0.5, 0.5) + Vector2(0, -16) + shift
-		decor.add_child(plane)
+		# Nhà Thờ Đức Bà (biểu tượng nhà thờ)
+		var ch := Label.new()
+		ch.text = "⛪"
+		ch.add_theme_font_size_override("font_size", 54)
+		ch.position = tile_point(i, 0.5, 0.5) + Vector2(-34, -62) + shift
+		_stand(ch, ch.position + Vector2(34, 66))
 	elif BOARD_BEACHES.has(i):
 		var bl := Label.new()
 		bl.text = "🏖"
 		bl.add_theme_font_size_override("font_size", 58)
 		bl.position = tile_point(i, 0.5, 0.5) + Vector2(-36, -60) + shift
-		decor.add_child(bl)
+		_stand(bl, bl.position + Vector2(36, 64))
 	elif i == 28:
 		var drop := Label.new()
 		drop.text = "🚰"
 		drop.add_theme_font_size_override("font_size", 46)
 		drop.add_theme_font_size_override("font_size", 38)
 		drop.position = tile_point(i, 0.5, 0.5) + Vector2(-23, -44) + shift
-		decor.add_child(drop)
+		_stand(drop, drop.position + Vector2(23, 46))
 	# biển tên vẽ sau hình minh họa (nằm trên hình) nhưng vẫn dưới lớp quân cờ/nhà
 	if i % 10 != 0:
 		_tile_label(i, def)
@@ -396,28 +401,36 @@ static func short_name(def: Dictionary) -> String:
 		n = n.substr(6)
 	elif n.begins_with("Phố ") and not n.begins_with("Phố Cổ"):
 		n = n.substr(4)
-	const SHORT := {"Biển Vũng Tàu": "Vũng Tàu", "Biển Mỹ Khê": "Mỹ Khê", "Biển Phú Quốc": "Phú Quốc", "Bến Xe Miền Đông": "BX Miền Đông", "Bến Xe Mỹ Đình": "BX Mỹ Đình", "Sân Bay Tân Sơn Nhất": "Tân Sơn Nhất",
+	const SHORT := {"Biển Vũng Tàu": "Vũng Tàu", "Biển Mỹ Khê": "Mỹ Khê", "Biển Phú Quốc": "Phú Quốc", "Bến Xe Miền Đông": "BX Miền Đông", "Bến Xe Mỹ Đình": "BX Mỹ Đình", "Nhà Thờ Đức Bà": "Nhà Thờ Đức Bà",
 		"Thuế Thu Nhập": "Thuế", "Thuế Đặc Biệt / Trà Đá": "Trà Đá", "Phố Cổ Hội An": "Hội An"}
 	n = SHORT.get(n, n)
 	return n.to_upper()
 
 
-func _corner_label(i: int, text: String) -> void:
+func _corner_label(_i: int, text: String, top_center: Vector2) -> void:
 	var lbl := Label.new()
 	lbl.text = text
-	lbl.add_theme_font_override("font", bold_font())
-	lbl.add_theme_font_size_override("font_size", 22)
-	lbl.add_theme_color_override("font_color", Color("#14201b"))
-	lbl.add_theme_constant_override("outline_size", 7)
-	lbl.add_theme_color_override("font_outline_color", Color(1, 1, 1, 0.85))
+	lbl.add_theme_font_override("font", UIKit.sign_font())
+	lbl.add_theme_font_size_override("font_size", 26)
+	lbl.add_theme_color_override("font_color", Color("#fff7d6"))
+	lbl.add_theme_constant_override("outline_size", 9)
+	lbl.add_theme_color_override("font_outline_color", Color("#3b1f0e"))
+	lbl.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.35))
+	lbl.add_theme_constant_override("shadow_offset_y", 3)
 	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	lbl.size = Vector2(240, 30)
-	var r := tile_rect(i)
-	var shift: Vector2 = {10: Vector2(-175, 22), 20: Vector2(-180, 52), 30: Vector2(-250, 58)}.get(i, Vector2(-60, 34))
-	if i == 20:
-		lbl.size = Vector2(360, 30)
-	lbl.position = P(lerpf(r[0], r[1], 0.5), lerpf(r[2], r[3], 0.5)) + shift
+	lbl.size = Vector2(380, 34)
+	lbl.position = top_center - Vector2(190, 40)
+	lbl.z_index = 20  # nổi trên lớp công trình/quân cờ
 	decor.add_child(lbl)
+
+
+## Đặt vật đứng (hình minh họa, công trình) vào lớp sắp theo chiều sâu; base = điểm chân vật trên mặt bàn
+func _stand(node: CanvasItem, base: Vector2) -> void:
+	var h := Node2D.new()
+	h.position = base
+	objects.add_child(h)
+	node.set("position", node.get("position") - base)
+	h.add_child(node)
 
 
 # ================= Vẽ mặt bàn =================
