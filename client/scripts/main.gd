@@ -14,9 +14,9 @@ const CARD_ICONS := {
 }
 const LANDMARK_TEX := "res://assets/02_Dice_And_Board/house_tower.png"
 ## Bàn cờ vẽ theo tọa độ ảnh 2000×1125 → thu nhỏ cho vừa màn 1280×720
-## Bàn cờ phóng to tối đa trong màn 1280×720 (nút công cụ dời lên góc phải trên để bàn chạm sát mép dưới)
-const BOARD_OFFSET := Vector2(11, 33)
-const BOARD_SCALE := 0.615
+## Bàn cờ vẽ theo tọa độ ảnh 2000×1125 → thu nhỏ cho vừa màn 1280×720
+const BOARD_OFFSET := Vector2(60, 40)
+const BOARD_SCALE := 0.58
 const CORNERS := [Vector2(10, 10), Vector2(1010, 10), Vector2(1010, 600), Vector2(10, 600)]
 const CHALK_COLORS := {"PROPERTY": "#b9f6ca", "MONEY": "#ffe082", "CARD": "#f8bbd0", "JAIL": "#c5cae9", "ITEM": "#dcedc8", "WEATHER": "#b3e5fc", "SYSTEM": "#f5f5f0"}
 const LOG_COLORS := {"PROPERTY": "#15803d", "MONEY": "#a16207", "CARD": "#be185d", "JAIL": "#4338ca", "ITEM": "#4d7c0f", "WEATHER": "#0369a1", "SYSTEM": "#44403c"}
@@ -208,7 +208,7 @@ func _build_layout() -> void:
 	center_panel.add_theme_stylebox_override("panel", cps)
 	UIKit.glassify(center_panel, 0.0, 0.06)
 	UIKit.add_screws(center_panel, 8.0, 3.5)
-	center_panel.position = Vector2(486, 300)
+	center_panel.position = Vector2(500, 262)
 	center_panel.custom_minimum_size = Vector2(280, 0)
 	center_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(center_panel)
@@ -235,21 +235,15 @@ func _build_layout() -> void:
 	center_buttons.add_theme_constant_override("separation", 8)
 	center_box.add_child(center_buttons)
 
-	# Nút công cụ gọn dưới biển thông tin (góc phải trên, ngoài vùng ô cờ)
+	# Thanh công cụ dưới cùng
 	var tools := HBoxContainer.new()
-	tools.position = Vector2(764, 74)
-	tools.custom_minimum_size = Vector2(236, 0)
+	tools.position = Vector2(400, 676)
+	tools.custom_minimum_size = Vector2(480, 0)
 	tools.alignment = BoxContainer.ALIGNMENT_CENTER
-	tools.add_theme_constant_override("separation", 6)
+	tools.add_theme_constant_override("separation", 8)
 	add_child(tools)
-	for t in [["🏠", "assets", UIKit.VH_GREEN, "Tài sản"], ["📜", "log", UIKit.VH_TEA, "Nhật ký"], ["📖", "rules", UIKit.VH_BLUE, "Luật chơi"], ["☰", "menu", UIKit.VH_RED, "Menu"]]:
-		var b := UIKit.button(t[0], t[2], 15)
-		b.tooltip_text = t[3]
-		b.custom_minimum_size = Vector2(52, 0)
-		for st in ["normal", "hover", "pressed", "disabled"]:
-			var sb: StyleBoxFlat = b.get_theme_stylebox(st)
-			sb.content_margin_left = 8
-			sb.content_margin_right = 8
+	for t in [["🏠 TÀI SẢN", "assets", UIKit.VH_GREEN], ["📜 NHẬT KÝ", "log", UIKit.VH_TEA], ["📖 LUẬT CHƠI", "rules", UIKit.VH_BLUE], ["☰ MENU", "menu", UIKit.VH_RED]]:
+		var b := UIKit.button(t[0], t[2], 14)
 		b.pressed.connect(_open_modal.bind(t[1]))
 		tools.add_child(b)
 

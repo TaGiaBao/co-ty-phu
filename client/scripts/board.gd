@@ -57,8 +57,11 @@ const PAWN_HEIGHT := 104.0
 ## Bố cục một ô (d: 0 = mép ngoài → 1 = mép trong): tên ở giữa, dải giá sát mép trong
 const STRIP_D := 0.64          # dải giá chiếm d ∈ [STRIP_D, 1]
 const NAME_D := 0.34
-const CORNER_FOOT_DY := 52.0   # chân công trình lệch xuống từ tâm ô góc (đứng trên nửa sau của ô)
-const CORNER_SCALE := {0: 1.25, 10: 1.2, 20: 1.25, 30: 1.08}
+const CORNER_FOOT_DY := 52.0   # chân công trình lệch xuống từ tâm bệ
+const CORNER_SCALE := {0: 1.25, 10: 1.3, 20: 1.3, 30: 1.15}
+## Bệ góc lòi ra ngoài bàn (đơn vị ô): nhà tù lòi xuống trái, sân bay lòi xuống phải, sân vận động lòi lên trên
+const CORNER_EXT := {10: 1.15, 20: 1.2, 30: 1.15}
+const PLATFORM_THICK := 22.0
 
 var board: Array = []
 var manifest: Dictionary = {}
@@ -101,6 +104,21 @@ static func tile_rect(i: int) -> Array:
 	return [N - C, N, C + (k3 - 1) * W, C + k3 * W]
 
 
+## Bệ góc [s0, s1, t0, t1]: ô góc kéo dài ra phía ngoài bàn (xa các ô kế bên)
+static func platform_rect(k: int) -> Array:
+	var e: float = CORNER_EXT.get(k, 0.0)
+	match k:
+		10: return [0.0, C, N - C, N + e]
+		20: return [-e, C, -e, C]
+		30: return [N - C, N + e, 0.0, C]
+	return tile_rect(k)
+
+
+static func platform_center(k: int) -> Vector2:
+	var r := platform_rect(k)
+	return P((r[0] + r[1]) * 0.5, (r[2] + r[3]) * 0.5)
+
+
 static func tile_poly(i: int) -> PackedVector2Array:
 	var r := tile_rect(i)
 	return PackedVector2Array([P(r[0], r[2]), P(r[1], r[2]), P(r[1], r[3]), P(r[0], r[3])])
@@ -125,6 +143,8 @@ static func tile_pos(i: int) -> Vector2:
 
 ## Chỗ quân cờ đứng: lệch về phía không có biển tên để không che chữ
 static func stand_pos(i: int) -> Vector2:
+	if i == 0:
+		return tile_pos(0) + Vector2(56, 22)  # phía trước bên phải trong ô góc, ít che chữ "XUẤT PHÁT"
 	if i % 10 == 0:
 		return tile_pos(i) + Vector2(0, 46)  # trước công trình góc
 	return tile_point(i, 0.5, 0.42)
@@ -169,14 +189,14 @@ func build(p_board: Array) -> void:
 	var tops := {}
 	_corner_sprite("corner_0", 0, tile_pos(0) + Vector2(0, CORNER_FOOT_DY), CORNER_SCALE[0])
 	# nhà tù lệch về mép ngoài (trái) để mái không lấn chữ ô 11
-	tops[10] = _corner_sprite("corner_10", 10, tile_pos(10) + Vector2(-34, CORNER_FOOT_DY + 8), CORNER_SCALE[10])
-	tops[30] = _corner_sprite("corner_20", 30, tile_pos(30) + Vector2(58, CORNER_FOOT_DY + 14), CORNER_SCALE[30])  # hình sân bay, lệch ra mép ngoài
+	tops[10] = _corner_sprite("corner_10", 10, platform_center(10) + Vector2(-18, CORNER_FOOT_DY + 16), CORNER_SCALE[10])
+	tops[30] = _corner_sprite("corner_20", 30, platform_center(30) + Vector2(14, CORNER_FOOT_DY + 14), CORNER_SCALE[30])  # hình sân bay
 	# Góc 20: Sân Vận Động Trống Đồng (vẽ bằng code)
 	var st := Stadium.new()
 	st.scale = Vector2.ONE * CORNER_SCALE[20]
-	st.position = tile_pos(20) + Vector2(0, -4)
+	st.position = platform_center(20) + Vector2(0, -6)
 	tops[20] = st.position - Vector2(0, (Stadium.RY + 6.0) * CORNER_SCALE[20])  # tính trước khi chuyển lớp
-	_stand(st, tile_pos(20) + Vector2(0, -30))
+	_stand(st, platform_center(20) + Vector2(0, -30))
 	# Tên công trình đặt ngay phía trên nóc mỗi công trình góc
 	_corner_label(10, "NHÀ TÙ / THĂM NUÔI", tops[10])
 	_corner_label(20, "SÂN VẬN ĐỘNG TRỐNG ĐỒNG", tops[20])
@@ -445,7 +465,7 @@ func _corner_sprite(tex_name: String, corner: int, foot: Vector2, sc: float) -> 
 	spr.centered = false
 	spr.scale = Vector2.ONE * sc
 	spr.position = foot - Vector2(sz.x * 0.5, sz.y) * sc
-	_stand(spr, tile_pos(corner) + Vector2(0, -30))
+	_stand(spr, platform_center(corner) + Vector2(0, -30))
 	return foot - Vector2(0, sz.y * sc)
 
 
@@ -515,7 +535,30 @@ func _draw() -> void:
 	var ring_outer := PackedVector2Array([T, R, B, L])
 	draw_colored_polygon(ring_outer, GROOVE)
 	draw_colored_polygon(PackedVector2Array([P(C, C), P(N - C, C), P(N - C, N - C), P(C, N - C)]), INNER)
+	# Bệ góc lòi ra ngoài: bóng → thành bệ → mặt bệ (các ô cạnh vẽ sau sẽ phủ lên phần thành sát ô)
+	for k in [10, 20, 30]:
+		var r := platform_rect(k)
+		var g := GAP
+		var top := PackedVector2Array([P(r[0] + g, r[2] + g), P(r[1] - g, r[2] + g), P(r[1] - g, r[3] - g), P(r[0] + g, r[3] - g)])
+		var sh := PackedVector2Array()
+		var side := PackedVector2Array()
+		for v in top:
+			sh.append(v + Vector2(14, PLATFORM_THICK + 16))
+			side.append(v + Vector2(0, PLATFORM_THICK))
+		draw_colored_polygon(sh, Color(0.2, 0.12, 0.04, 0.18))
+		draw_colored_polygon(side, Color("#8a7a62"))
+		# hai mặt thành phía trước (đậm nhạt khác nhau cho khối nổi)
+		draw_colored_polygon(PackedVector2Array([top[3], top[2], side[2], side[3]]), Color("#9c8a6c"))
+		draw_colored_polygon(PackedVector2Array([top[2], top[1], side[1], side[2]]), Color("#857458"))
+		draw_colored_polygon(top, TILE_CORNER)
+		draw_line(top[0], top[1], Color(1, 1, 1, 0.75), 2.0)
+		draw_line(top[0], top[3], Color(1, 1, 1, 0.55), 2.0)
+		var tl := top.duplicate()
+		tl.append(top[0])
+		draw_polyline(tl, LINE, 2.5)
 	for i in 40:
+		if i in [10, 20, 30]:
+			continue  # đã vẽ thành bệ
 		var poly := _inset_poly(i, GAP)
 		var def: Dictionary = board[i] if i < board.size() else {}
 		var kind: String = def.get("kind", "")
