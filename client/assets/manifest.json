@@ -1,0 +1,794 @@
+{
+  "char_anh_nam": {
+    "folder": "01_Characters",
+    "sheet": "A",
+    "x": 32,
+    "y": 70,
+    "w": 82,
+    "h": 182,
+    "size": [
+      71,
+      175
+    ]
+  },
+  "char_tho_nu": {
+    "folder": "01_Characters",
+    "sheet": "A",
+    "x": 128,
+    "y": 70,
+    "w": 78,
+    "h": 182,
+    "size": [
+      66,
+      176
+    ]
+  },
+  "char_grab": {
+    "folder": "01_Characters",
+    "sheet": "A",
+    "x": 220,
+    "y": 70,
+    "w": 84,
+    "h": 182,
+    "size": [
+      65,
+      177
+    ]
+  },
+  "char_van_phong": {
+    "folder": "01_Characters",
+    "sheet": "A",
+    "x": 318,
+    "y": 70,
+    "w": 82,
+    "h": 174,
+    "size": [
+      64,
+      170
+    ]
+  },
+  "pose_jail": {
+    "folder": "01_Characters",
+    "sheet": "A",
+    "x": 620,
+    "y": 168,
+    "w": 70,
+    "h": 84,
+    "size": [
+      60,
+      79
+    ]
+  },
+  "pose_hooray": {
+    "folder": "01_Characters",
+    "sheet": "A",
+    "x": 515,
+    "y": 70,
+    "w": 62,
+    "h": 90,
+    "size": [
+      51,
+      78
+    ]
+  },
+  "pose_sad": {
+    "folder": "01_Characters",
+    "sheet": "A",
+    "x": 576,
+    "y": 70,
+    "w": 48,
+    "h": 90,
+    "size": [
+      42,
+      70
+    ]
+  },
+  "tile_go": {
+    "folder": "02_Dice_And_Board",
+    "sheet": "A",
+    "x": 853,
+    "y": 68,
+    "w": 84,
+    "h": 66,
+    "size": [
+      78,
+      59
+    ]
+  },
+  "tile_jail": {
+    "folder": "02_Dice_And_Board",
+    "sheet": "A",
+    "x": 936,
+    "y": 68,
+    "w": 84,
+    "h": 66,
+    "size": [
+      79,
+      57
+    ]
+  },
+  "tile_co_hoi": {
+    "folder": "02_Dice_And_Board",
+    "sheet": "A",
+    "x": 1019,
+    "y": 68,
+    "w": 84,
+    "h": 66,
+    "size": [
+      79,
+      59
+    ]
+  },
+  "tile_khi_tuong": {
+    "folder": "02_Dice_And_Board",
+    "sheet": "A",
+    "x": 1102,
+    "y": 68,
+    "w": 84,
+    "h": 66,
+    "size": [
+      79,
+      59
+    ]
+  },
+  "tile_san_bay": {
+    "folder": "02_Dice_And_Board",
+    "sheet": "A",
+    "x": 1185,
+    "y": 68,
+    "w": 84,
+    "h": 66,
+    "size": [
+      79,
+      59
+    ]
+  },
+  "tile_ben_xe": {
+    "folder": "02_Dice_And_Board",
+    "sheet": "A",
+    "x": 1268,
+    "y": 68,
+    "w": 84,
+    "h": 66,
+    "size": [
+      80,
+      61
+    ]
+  },
+  "tile_cho_ben_thanh": {
+    "folder": "02_Dice_And_Board",
+    "sheet": "A",
+    "x": 853,
+    "y": 140,
+    "w": 84,
+    "h": 68,
+    "size": [
+      80,
+      61
+    ]
+  },
+  "tile_ho_guom": {
+    "folder": "02_Dice_And_Board",
+    "sheet": "A",
+    "x": 936,
+    "y": 140,
+    "w": 84,
+    "h": 68,
+    "size": [
+      79,
+      58
+    ]
+  },
+  "tile_lang_bac": {
+    "folder": "02_Dice_And_Board",
+    "sheet": "A",
+    "x": 1019,
+    "y": 140,
+    "w": 84,
+    "h": 68,
+    "size": [
+      79,
+      58
+    ]
+  },
+  "tile_cau_rong": {
+    "folder": "02_Dice_And_Board",
+    "sheet": "A",
+    "x": 1102,
+    "y": 140,
+    "w": 84,
+    "h": 68,
+    "size": [
+      79,
+      57
+    ]
+  },
+  "tile_ha_long": {
+    "folder": "02_Dice_And_Board",
+    "sheet": "A",
+    "x": 1185,
+    "y": 140,
+    "w": 84,
+    "h": 68,
+    "size": [
+      77,
+      57
+    ]
+  },
+  "tile_plain": {
+    "folder": "02_Dice_And_Board",
+    "sheet": "A",
+    "x": 1268,
+    "y": 140,
+    "w": 84,
+    "h": 68,
+    "size": [
+      80,
+      58
+    ]
+  },
+  "tile_red": {
+    "folder": "02_Dice_And_Board",
+    "sheet": "A",
+    "x": 853,
+    "y": 204,
+    "w": 84,
+    "h": 62,
+    "size": [
+      80,
+      62
+    ]
+  },
+  "tile_blue": {
+    "folder": "02_Dice_And_Board",
+    "sheet": "A",
+    "x": 853,
+    "y": 260,
+    "w": 84,
+    "h": 64,
+    "size": [
+      78,
+      61
+    ]
+  },
+  "tile_green": {
+    "folder": "02_Dice_And_Board",
+    "sheet": "A",
+    "x": 936,
+    "y": 260,
+    "w": 84,
+    "h": 64,
+    "size": [
+      79,
+      53
+    ]
+  },
+  "house_1": {
+    "folder": "02_Dice_And_Board",
+    "sheet": "A",
+    "x": 1022,
+    "y": 255,
+    "w": 86,
+    "h": 79,
+    "size": [
+      79,
+      73
+    ]
+  },
+  "house_2": {
+    "folder": "02_Dice_And_Board",
+    "sheet": "A",
+    "x": 1108,
+    "y": 236,
+    "w": 78,
+    "h": 98,
+    "size": [
+      69,
+      94
+    ]
+  },
+  "house_3": {
+    "folder": "02_Dice_And_Board",
+    "sheet": "A",
+    "x": 1188,
+    "y": 218,
+    "w": 80,
+    "h": 116,
+    "size": [
+      65,
+      111
+    ]
+  },
+  "house_tower": {
+    "folder": "02_Dice_And_Board",
+    "sheet": "A",
+    "x": 1268,
+    "y": 205,
+    "w": 82,
+    "h": 129,
+    "size": [
+      77,
+      123
+    ]
+  },
+  "dice_3d": {
+    "folder": "02_Dice_And_Board",
+    "sheet": "A",
+    "x": 785,
+    "y": 66,
+    "w": 60,
+    "h": 62,
+    "size": [
+      51,
+      56
+    ]
+  },
+  "tornado": {
+    "folder": "02_Dice_And_Board",
+    "sheet": "A",
+    "x": 788,
+    "y": 260,
+    "w": 68,
+    "h": 70,
+    "size": [
+      62,
+      60
+    ]
+  },
+  "card_co_hoi": {
+    "folder": "03_Cards_And_UI",
+    "sheet": "A",
+    "x": 26,
+    "y": 348,
+    "w": 68,
+    "h": 89,
+    "size": [
+      68,
+      89
+    ]
+  },
+  "card_khi_tuong": {
+    "folder": "03_Cards_And_UI",
+    "sheet": "A",
+    "x": 100,
+    "y": 348,
+    "w": 68,
+    "h": 89,
+    "size": [
+      68,
+      89
+    ]
+  },
+  "card_ket_xe": {
+    "folder": "03_Cards_And_UI",
+    "sheet": "A",
+    "x": 173,
+    "y": 348,
+    "w": 68,
+    "h": 89,
+    "size": [
+      68,
+      89
+    ]
+  },
+  "card_bun_cha": {
+    "folder": "03_Cards_And_UI",
+    "sheet": "A",
+    "x": 246,
+    "y": 348,
+    "w": 68,
+    "h": 89,
+    "size": [
+      68,
+      89
+    ]
+  },
+  "card_csgt": {
+    "folder": "03_Cards_And_UI",
+    "sheet": "B",
+    "x": 22,
+    "y": 275,
+    "w": 159,
+    "h": 206,
+    "size": [
+      159,
+      206
+    ]
+  },
+  "card_giai_toa": {
+    "folder": "03_Cards_And_UI",
+    "sheet": "B",
+    "x": 190,
+    "y": 275,
+    "w": 158,
+    "h": 206,
+    "size": [
+      158,
+      206
+    ]
+  },
+  "card_do_xe": {
+    "folder": "03_Cards_And_UI",
+    "sheet": "B",
+    "x": 359,
+    "y": 275,
+    "w": 159,
+    "h": 206,
+    "size": [
+      159,
+      206
+    ]
+  },
+  "card_hop_cho": {
+    "folder": "03_Cards_And_UI",
+    "sheet": "B",
+    "x": 527,
+    "y": 275,
+    "w": 160,
+    "h": 206,
+    "size": [
+      160,
+      206
+    ]
+  },
+  "btn_roll": {
+    "folder": "03_Cards_And_UI",
+    "sheet": "A",
+    "x": 343,
+    "y": 355,
+    "w": 104,
+    "h": 34,
+    "size": [
+      103,
+      32
+    ]
+  },
+  "btn_buy": {
+    "folder": "03_Cards_And_UI",
+    "sheet": "A",
+    "x": 343,
+    "y": 391,
+    "w": 104,
+    "h": 32,
+    "size": [
+      102,
+      31
+    ]
+  },
+  "btn_build": {
+    "folder": "03_Cards_And_UI",
+    "sheet": "A",
+    "x": 343,
+    "y": 425,
+    "w": 104,
+    "h": 32,
+    "size": [
+      102,
+      31
+    ]
+  },
+  "btn_skip": {
+    "folder": "03_Cards_And_UI",
+    "sheet": "A",
+    "x": 343,
+    "y": 459,
+    "w": 104,
+    "h": 32,
+    "size": [
+      102,
+      32
+    ]
+  },
+  "btn_next": {
+    "folder": "03_Cards_And_UI",
+    "sheet": "A",
+    "x": 343,
+    "y": 493,
+    "w": 104,
+    "h": 32,
+    "size": [
+      102,
+      32
+    ]
+  },
+  "frame_rust": {
+    "folder": "03_Cards_And_UI",
+    "sheet": "A",
+    "x": 466,
+    "y": 458,
+    "w": 111,
+    "h": 69,
+    "size": [
+      111,
+      69
+    ]
+  },
+  "frame_bamboo": {
+    "folder": "03_Cards_And_UI",
+    "sheet": "A",
+    "x": 581,
+    "y": 458,
+    "w": 109,
+    "h": 69,
+    "size": [
+      108,
+      69
+    ]
+  },
+  "item_lo_cot": {
+    "folder": "04_Items_And_Currency",
+    "sheet": "B",
+    "x": 35,
+    "y": 62,
+    "w": 105,
+    "h": 103,
+    "size": [
+      98,
+      97
+    ]
+  },
+  "item_mu_bao_hiem": {
+    "folder": "04_Items_And_Currency",
+    "sheet": "B",
+    "x": 168,
+    "y": 60,
+    "w": 87,
+    "h": 102,
+    "size": [
+      80,
+      80
+    ]
+  },
+  "item_ve_xe_om": {
+    "folder": "04_Items_And_Currency",
+    "sheet": "B",
+    "x": 290,
+    "y": 90,
+    "w": 100,
+    "h": 45,
+    "size": [
+      73,
+      38
+    ]
+  },
+  "item_tra_da": {
+    "folder": "04_Items_And_Currency",
+    "sheet": "B",
+    "x": 396,
+    "y": 62,
+    "w": 69,
+    "h": 100,
+    "size": [
+      53,
+      93
+    ]
+  },
+  "item_quat_nan": {
+    "folder": "04_Items_And_Currency",
+    "sheet": "B",
+    "x": 480,
+    "y": 66,
+    "w": 90,
+    "h": 92,
+    "size": [
+      82,
+      79
+    ]
+  },
+  "item_chia_khoa": {
+    "folder": "04_Items_And_Currency",
+    "sheet": "B",
+    "x": 600,
+    "y": 68,
+    "w": 95,
+    "h": 84,
+    "size": [
+      85,
+      69
+    ]
+  },
+  "money_10k": {
+    "folder": "04_Items_And_Currency",
+    "sheet": "B",
+    "x": 20,
+    "y": 558,
+    "w": 168,
+    "h": 84,
+    "size": [
+      165,
+      79
+    ]
+  },
+  "money_20k": {
+    "folder": "04_Items_And_Currency",
+    "sheet": "B",
+    "x": 195,
+    "y": 558,
+    "w": 168,
+    "h": 84,
+    "size": [
+      165,
+      79
+    ]
+  },
+  "money_50k": {
+    "folder": "04_Items_And_Currency",
+    "sheet": "B",
+    "x": 370,
+    "y": 558,
+    "w": 173,
+    "h": 84,
+    "size": [
+      171,
+      79
+    ]
+  },
+  "money_100k": {
+    "folder": "04_Items_And_Currency",
+    "sheet": "B",
+    "x": 20,
+    "y": 648,
+    "w": 168,
+    "h": 84,
+    "size": [
+      165,
+      79
+    ]
+  },
+  "money_200k": {
+    "folder": "04_Items_And_Currency",
+    "sheet": "B",
+    "x": 195,
+    "y": 648,
+    "w": 168,
+    "h": 84,
+    "size": [
+      165,
+      79
+    ]
+  },
+  "money_500k": {
+    "folder": "04_Items_And_Currency",
+    "sheet": "B",
+    "x": 370,
+    "y": 648,
+    "w": 173,
+    "h": 84,
+    "size": [
+      171,
+      80
+    ]
+  },
+  "atm_card": {
+    "folder": "04_Items_And_Currency",
+    "sheet": "B",
+    "x": 554,
+    "y": 596,
+    "w": 110,
+    "h": 64,
+    "size": [
+      108,
+      59
+    ]
+  },
+  "vfx_flood": {
+    "folder": "05_Environment_And_VFX",
+    "sheet": "B",
+    "x": 738,
+    "y": 56,
+    "w": 294,
+    "h": 212,
+    "size": [
+      294,
+      212
+    ]
+  },
+  "vfx_traffic": {
+    "folder": "05_Environment_And_VFX",
+    "sheet": "B",
+    "x": 1043,
+    "y": 56,
+    "w": 311,
+    "h": 212,
+    "size": [
+      311,
+      212
+    ]
+  },
+  "veh_cub": {
+    "folder": "05_Environment_And_VFX",
+    "sheet": "B",
+    "x": 760,
+    "y": 330,
+    "w": 105,
+    "h": 110,
+    "size": [
+      101,
+      105
+    ]
+  },
+  "veh_dream": {
+    "folder": "05_Environment_And_VFX",
+    "sheet": "B",
+    "x": 895,
+    "y": 335,
+    "w": 110,
+    "h": 105,
+    "size": [
+      103,
+      98
+    ]
+  },
+  "veh_bus": {
+    "folder": "05_Environment_And_VFX",
+    "sheet": "B",
+    "x": 1025,
+    "y": 305,
+    "w": 180,
+    "h": 140,
+    "size": [
+      174,
+      138
+    ]
+  },
+  "veh_grab": {
+    "folder": "05_Environment_And_VFX",
+    "sheet": "B",
+    "x": 1205,
+    "y": 325,
+    "w": 150,
+    "h": 120,
+    "size": [
+      143,
+      115
+    ]
+  },
+  "deco_pole": {
+    "folder": "05_Environment_And_VFX",
+    "sheet": "B",
+    "x": 735,
+    "y": 475,
+    "w": 100,
+    "h": 270,
+    "size": [
+      100,
+      251
+    ]
+  },
+  "deco_banh_mi": {
+    "folder": "05_Environment_And_VFX",
+    "sheet": "B",
+    "x": 825,
+    "y": 570,
+    "w": 140,
+    "h": 155,
+    "size": [
+      136,
+      155
+    ]
+  },
+  "deco_chairs": {
+    "folder": "05_Environment_And_VFX",
+    "sheet": "B",
+    "x": 985,
+    "y": 590,
+    "w": 175,
+    "h": 140,
+    "size": [
+      161,
+      115
+    ]
+  },
+  "deco_sign": {
+    "folder": "05_Environment_And_VFX",
+    "sheet": "B",
+    "x": 1165,
+    "y": 555,
+    "w": 110,
+    "h": 165,
+    "size": [
+      110,
+      165
+    ]
+  }
+}

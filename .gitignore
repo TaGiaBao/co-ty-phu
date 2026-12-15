@@ -1,0 +1,8 @@
+node_modules/
+server/data/
+server.log
+client/.godot/
+# ảnh chụp kiểm thử + bản cũ (~200 MB), chỉ giữ trên máy
+archive/
+*.tpz
+__pycache__/

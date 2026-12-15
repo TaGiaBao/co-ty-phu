@@ -1,0 +1,14 @@
+# Render Blueprint: một dịch vụ web phục vụ cả máy chủ Colyseus lẫn bản web của game (server/public)
+services:
+  - type: web
+    name: co-ty-phu
+    runtime: node
+    plan: free
+    rootDir: server
+    buildCommand: npm ci --include=dev
+    startCommand: npm start
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
