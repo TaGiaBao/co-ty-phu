@@ -15,11 +15,14 @@ var _t := 0.0
 
 ## Bộ dây điện mặc định vắt ngang phía trên màn hình
 func default_wires(y0 := 18.0) -> void:
+	# hai bó dây vắt từ mép màn hình vào cột điện hai bên (không vắt qua giữa, tránh đè tên công trình)
 	wires = [
-		{"a": Vector2(-40, y0), "b": Vector2(1320, y0 + 26), "sag": 46.0, "w": 2.6, "col": Color("#1d1d1f")},
-		{"a": Vector2(-40, y0 + 14), "b": Vector2(1320, y0 + 6), "sag": 58.0, "w": 2.2, "col": Color("#2a2a2c")},
-		{"a": Vector2(-40, y0 + 34), "b": Vector2(1320, y0 + 40), "sag": 38.0, "w": 3.2, "col": Color("#141416")},
-		{"a": Vector2(-40, y0 - 6), "b": Vector2(760, y0 + 60), "sag": 30.0, "w": 1.8, "col": Color("#333336")},
+		{"a": Vector2(-40, y0), "b": Vector2(470, y0 + 20), "sag": 30.0, "w": 2.6, "col": Color("#1d1d1f")},
+		{"a": Vector2(-40, y0 + 14), "b": Vector2(470, y0 + 12), "sag": 38.0, "w": 2.2, "col": Color("#2a2a2c")},
+		{"a": Vector2(-40, y0 + 30), "b": Vector2(470, y0 + 26), "sag": 24.0, "w": 3.0, "col": Color("#141416")},
+		{"a": Vector2(830, y0 + 20), "b": Vector2(1320, y0), "sag": 30.0, "w": 2.6, "col": Color("#1d1d1f")},
+		{"a": Vector2(830, y0 + 12), "b": Vector2(1320, y0 + 16), "sag": 36.0, "w": 2.2, "col": Color("#2a2a2c")},
+		{"a": Vector2(830, y0 + 26), "b": Vector2(1320, y0 + 34), "sag": 22.0, "w": 3.0, "col": Color("#141416")},
 	]
 	queue_redraw()
 
@@ -54,6 +57,12 @@ func _spawn_leaf() -> void:
 func _draw() -> void:
 	for w in wires:
 		draw_polyline(_sag_points(w["a"], w["b"], w["sag"]), w["col"], w["w"], true)
+	# sứ cách điện ở đầu dây nằm trong màn hình
+	for w in wires:
+		for e in [w["a"], w["b"]]:
+			if e.x > 0 and e.x < 1280:
+				draw_circle(e, 4.0, Color("#e7e2d6"))
+				draw_circle(e, 4.0, Color("#3a3a3c"), false, 1.2)
 	for l in leaves:
 		draw_set_transform(l["pos"], l["rot"], Vector2(1, 0.55 + 0.45 * absf(cos(l["age"] * l["freq"]))))
 		draw_leaf(self, Vector2.ZERO, l["size"], l["col"])

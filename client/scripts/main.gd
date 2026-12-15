@@ -412,12 +412,14 @@ func _refresh_corners(players: Array, s: Dictionary) -> void:
 			bst.shadow_size = 3
 			bp.add_theme_stylebox_override("panel", bst)
 			bp.add_child(badge)
-			bp.position = Vector2(176, -12)
+			# thẻ ở hàng trên: nhãn treo dưới đáy thẻ (không bị mép màn hình cắt)
+			var by: float = 76.0 if i < 2 else -12.0
+			bp.position = Vector2(176, by)
 			bp.z_index = 2
 			c.add_child(bp)
 			var btw := bp.create_tween().set_loops()
-			btw.tween_property(bp, "position:y", -16.0, 0.45).set_trans(Tween.TRANS_SINE)
-			btw.tween_property(bp, "position:y", -12.0, 0.45).set_trans(Tween.TRANS_SINE)
+			btw.tween_property(bp, "position:y", by - 4.0, 0.45).set_trans(Tween.TRANS_SINE)
+			btw.tween_property(bp, "position:y", by, 0.45).set_trans(Tween.TRANS_SINE)
 		var bar := ProgressBar.new()
 		bar.custom_minimum_size = Vector2(0, 6)
 		bar.show_percentage = false

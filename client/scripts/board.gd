@@ -58,7 +58,7 @@ const PAWN_HEIGHT := 104.0
 const STRIP_D := 0.64          # dải giá chiếm d ∈ [STRIP_D, 1]
 const NAME_D := 0.34
 const CORNER_FOOT_DY := 52.0   # chân công trình lệch xuống từ tâm bệ
-const CORNER_SCALE := {0: 1.0, 10: 0.86, 20: 1.3, 30: 0.95}
+const CORNER_SCALE := {0: 0.9, 10: 0.86, 20: 1.3, 30: 0.95}
 ## Bệ góc lòi ra ngoài bàn (đơn vị ô): nhà tù lòi xuống trái, sân bay lòi xuống phải, sân vận động lòi lên trên
 const CORNER_EXT := {10: 1.15, 20: 1.2, 30: 1.15}
 const PLATFORM_THICK := 22.0
@@ -142,12 +142,24 @@ static func tile_pos(i: int) -> Vector2:
 	return tile_point(i, 0.5, 0.5)
 
 
-## Chỗ quân cờ đứng: lệch về phía không có biển tên để không che chữ
+## Tâm công trình góc (cổng Xuất Phát đặt sát góc ngoài để không che dải giá ô 1 và ô 39)
+static func corner_center(k: int) -> Vector2:
+	match k:
+		0: return P(N - 0.5, N - 0.5)
+		10: return platform_center(10) + Vector2(-4, 6)
+		20: return platform_center(20) + Vector2(0, -6)
+		30: return platform_center(30) + Vector2(0, 4)
+	return tile_pos(k)
+
+
+## Chỗ quân cờ đứng: ô thường lệch về phía không có biển tên; ô góc đứng ở khoảng trống của công trình
+## (sân trong nhà tù, giữa sân vận động, sân đỗ sân bay, trong ô Xuất Phát phía sau cổng)
 static func stand_pos(i: int) -> Vector2:
-	if i == 0:
-		return tile_pos(0) + Vector2(56, 22)  # phía trước bên phải trong ô góc, ít che chữ "XUẤT PHÁT"
-	if i % 10 == 0:
-		return tile_pos(i) + Vector2(0, 46)  # trước công trình góc
+	match i:
+		0: return P(N - 1.3, N - 1.3)
+		10: return corner_center(10) + CornerArt.spot("jail") * float(CORNER_SCALE[10])
+		20: return corner_center(20) + Vector2(0, 8)
+		30: return corner_center(30) + CornerArt.spot("airport") * float(CORNER_SCALE[30])
 	return tile_point(i, 0.5, 0.42)
 
 
@@ -189,14 +201,13 @@ func build(p_board: Array) -> void:
 	# Công trình 4 góc: đứng gọn giữa ô góc (ô góc đã phóng to), gốc lùi sau tâm ô để quân đứng góc luôn ở phía trước
 	var tops := {}
 	# Công trình vẽ bằng code (nét, không lỗi cắt ảnh): cổng Xuất Phát, nhà tù, sân bay
-	_corner_art("go", 0, tile_pos(0) + Vector2(-6, -4))
-	# nhà tù lệch về mép ngoài (trái) để mái không lấn chữ ô 11
-	tops[10] = _corner_art("jail", 10, platform_center(10) + Vector2(-16, 12))
-	tops[30] = _corner_art("airport", 30, platform_center(30) + Vector2(0, 4))
+	_corner_art("go", 0, corner_center(0))
+	tops[10] = _corner_art("jail", 10, corner_center(10))
+	tops[30] = _corner_art("airport", 30, corner_center(30))
 	# Góc 20: Sân Vận Động Trống Đồng (vẽ bằng code)
 	var st := Stadium.new()
 	st.scale = Vector2.ONE * CORNER_SCALE[20]
-	st.position = platform_center(20) + Vector2(0, -6)
+	st.position = corner_center(20)
 	tops[20] = st.position - Vector2(0, (Stadium.RY + 6.0) * CORNER_SCALE[20])  # tính trước khi chuyển lớp
 	_stand(st, platform_center(20) + Vector2(0, -30))
 	# Tên công trình đặt ngay phía trên nóc mỗi công trình góc
@@ -243,7 +254,7 @@ func _build_tile(i: int) -> void:
 	# Biểu tượng (chỉ ô đặc biệt / bến xe / biển / điện nước; ô thành phố để trống cho gọn, nhà mọc lên khi mua)
 	# Gốc đặt ở mép sao cho hình vươn lên KHÔNG đè chữ: cạnh gần người xem → mép ngoài, cạnh xa → giữa ô
 	var far := i / 10 == 1 or i / 10 == 2
-	var ibase := tile_point(i, 0.5, 0.58 if far else 0.08)
+	var ibase := tile_point(i, 0.5, 0.46 if far else 0.08)
 	var kind0: String = def.get("kind", "")
 	if kind0 != "PROPERTY":
 		if ICON_SRC.has(i):
@@ -251,7 +262,8 @@ func _build_tile(i: int) -> void:
 			var info: Dictionary = manifest.get("tiles", {}).get(str(src), {})
 			if not info.is_empty():
 				# thu cho vừa bề ngang ô (không tràn sang ô bên cạnh)
-				var sc := minf(0.78, (W - 2.0 * GAP) * ((R - T) / N).length() * 0.82 / float(info["w"]))
+				# cạnh xa: nhỏ hơn để hình không lấn sang dải tên ở mép trong
+				var sc := minf(0.78, (W - 2.0 * GAP) * ((R - T) / N).length() * (0.62 if far else 0.82) / float(info["w"]))
 				var ic := _sprite("tile_%d" % src, ibase - Vector2(info["w"] * 0.5, info["h"] * 0.92) * sc)
 				ic.scale *= sc
 				_stand(ic, ibase)
@@ -360,7 +372,7 @@ func _tile_label(i: int, def: Dictionary) -> void:
 	vb.add_theme_constant_override("separation", -6)
 	plate.add_child(vb)
 	if kind != "PROPERTY":
-		var tl := _sign_text(name_txt.to_upper(), 18 if buyable else 22, Color("#1f2937"))
+		var tl := _sign_text(name_txt.to_upper(), _fit_size(name_txt.to_upper(), 23 if buyable else 25, pbox.x - 8), Color("#1f2937"))
 		tl.custom_minimum_size = Vector2(pbox.x - 4, 0)
 		vb.add_child(tl)
 	var sub := ""
@@ -844,6 +856,8 @@ func _make_pawn(id: String, p: Dictionary, idx: int) -> void:
 	spr.texture = UIKit.tex(Game.CHARACTERS.get(p["character"], Game.CHARACTERS["ANH_NAM"])["tex"])
 	spr.scale = Vector2.ONE * (PAWN_HEIGHT / max(1.0, spr.texture.get_height()))
 	spr.offset = Vector2(0, -spr.texture.get_height() * 0.5)
+	# lọc tuyến tính không mipmap: mipmap ảnh vài nhân vật bị lỗi kênh alpha → quân trông mờ như bóng ma
+	spr.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	# Body: dùng để nén/giãn khi nhảy, Sprite: thở nhẹ khi đứng yên
 	var body := Node2D.new()
 	body.name = "Body"
@@ -1126,7 +1140,8 @@ func _process(delta: float) -> void:
 	for pid in pawns:
 		var pw: Node2D = pawns[pid]
 		if is_instance_valid(pw):
-			pw.z_index = 1 if int(pawn_tile.get(pid, -1)) % 10 == 0 else 0
+			var pt := int(pawn_tile.get(pid, -1))
+			pw.z_index = 1 if pt % 10 == 0 and pt != 0 else 0  # ô Xuất Phát: quân đứng sau cổng, theo chiều sâu
 	for k in _clouds.size():
 		var c := _clouds[k]
 		if not is_instance_valid(c):
