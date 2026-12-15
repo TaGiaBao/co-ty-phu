@@ -10,6 +10,8 @@ signal tile_hovered(index: int)
 ## Quân đang di chuyển (toạ độ cục bộ của bàn cờ) — để camera bám theo
 signal pawn_moving(id: String, pos: Vector2)
 signal pawn_stopped(id: String, tile: int)
+## Mọi quân đã đứng yên (không còn đi, không chờ xúc xắc) → lúc này mới hiện hộp thoại
+signal idle
 
 # ----- Hình học (khớp tools/board_v2_geom.py) -----
 const T := Vector2(998, 70)
@@ -755,7 +757,9 @@ func expect_path(id: String, path: Array) -> void:
 			_clear_target(id)
 			var p := Game.player(id)
 			if not p.is_empty() and not _anim_busy.get(id, false) and pawns.has(id):
-				_place(id, int(p["tileIndex"])))
+				_place(id, int(p["tileIndex"]))
+			if is_idle():
+				idle.emit())
 
 
 func _show_target(id: String, tile: int) -> void:
@@ -797,12 +801,38 @@ func _clear_target(id: String) -> void:
 		_target_marks.erase(id)
 
 
-func animate_path(id: String, path: Array, teleport := false) -> void:
-	_hold.erase(id)
+func animate_path(id: String, path: Array, teleport := false, delay := 0.0) -> void:
 	if not pawns.has(id) or path.is_empty():
+		_hold.erase(id)
 		_clear_target(id)
+		if is_idle():
+			idle.emit()
 		return
-	_enqueue(id, func(): await _walk(id, path, teleport))
+	_enqueue(id, func():
+		if delay > 0.0:
+			await get_tree().create_timer(delay).timeout
+		_hold.erase(id)
+		await _walk(id, path, teleport))
+
+
+## Xếp một việc (lật thẻ, chờ…) vào hàng đợi của quân, chạy sau các bước đi trước đó
+func enqueue_action(id: String, job: Callable) -> void:
+	if pawns.has(id):
+		_enqueue(id, job)
+	else:
+		job.call()
+
+
+func is_idle() -> bool:
+	if not _hold.is_empty():
+		return false
+	for id in _anim_busy:
+		if _anim_busy[id]:
+			return false
+	for id in _queue:
+		if not (_queue[id] as Array).is_empty():
+			return false
+	return true
 
 
 func _enqueue(id: String, job: Callable) -> void:
@@ -823,6 +853,8 @@ func _run_queue(id: String) -> void:
 	var p := Game.player(id)
 	if not p.is_empty() and pawns.has(id) and pawn_tile.get(id, -1) != int(p["tileIndex"]):
 		_place(id, int(p["tileIndex"]))
+	if is_idle():
+		idle.emit()
 
 
 func _walk(id: String, path: Array, teleport: bool) -> void:

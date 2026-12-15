@@ -68,6 +68,8 @@ var tip_box: VBoxContainer
 var feed_box: VBoxContainer       # dòng tin sự kiện bên trái
 var feed_last_id := -1
 var street: Street
+var auto_pending := false
+var pending_moments: Array = []
 
 
 func _ready() -> void:
@@ -131,6 +133,7 @@ func _build_layout() -> void:
 	board_view.tile_hovered.connect(_on_tile_hovered)
 	board_view.pawn_moving.connect(_on_pawn_moving)
 	board_view.pawn_stopped.connect(_on_pawn_stopped)
+	board_view.idle.connect(_on_board_idle)
 	world.add_child(board_view)
 
 	weather_fx = WeatherFX.new()
@@ -297,13 +300,24 @@ func _on_snapshot(s: Dictionary) -> void:
 	if board_built:
 		board_view.apply_snapshot(s, player_colors)
 	if not prev_snap.is_empty():
-		_detect_moments(prev_snap, s)
+		if board_built and not board_view.is_idle():
+			pending_moments.append([prev_snap, s])  # đợi quân đi tới nơi mới báo
+		else:
+			_detect_moments(prev_snap, s)
 	prev_snap = s.duplicate(true)
 	_refresh_corners(players, s)
 	_refresh_feed(s)
 	_refresh_top(s)
 	_refresh_center(s)
-	_refresh_auto(s)
+	# Hộp thoại mua/xây/mua lại/tù… chỉ hiện khi quân đã đi tới ô
+	if board_built and s.get("phase") != "WAITING" and not board_view.is_idle():
+		auto_pending = true
+		for c in auto_layer.get_children():
+			c.queue_free()
+		auto_key = ""
+	else:
+		auto_pending = false
+		_refresh_auto(s)
 	weather_fx.set_weather(s.get("weather", {}).get("type", "NONE"))
 	if open_modal != "" and open_modal != "rules" and open_modal != "menu":
 		_open_modal(open_modal)
@@ -465,6 +479,8 @@ func _refresh_center(s: Dictionary) -> void:
 	var me := Game.me()
 	var cur := Game.player(s.get("currentTurn", ""))
 	center_panel.visible = phase not in ["WAITING"]
+	# quân còn đang đi thì chưa hiện nút hành động (hiện lại khi quân dừng)
+	center_buttons.visible = not (board_built and not board_view.is_idle())
 	for c in center_buttons.get_children():
 		c.queue_free()
 	turn_title.text = ""
@@ -1229,13 +1245,16 @@ func _on_event(type: String, d: Variant) -> void:
 				_toast("RẦM! Đâm vào Lô cốt!", "bad")
 			var path: Array = d.get("pathTiles", [])
 			if not path.is_empty():
+				# giữ quân tại chỗ, chờ xúc xắc lăn xong rồi mới đi (xếp hàng cùng thẻ/di chuyển sau đó)
 				board_view.expect_path(d["playerId"], path)
-				await get_tree().create_timer(0.75 if int(d["d1"]) > 0 else 0.1).timeout
-				board_view.animate_path(d["playerId"], path)
+				board_view.animate_path(d["playerId"], path, false, 0.75 if int(d["d1"]) > 0 else 0.1)
 		"move":
 			board_view.animate_path(d["playerId"], d.get("pathTiles", []), d.get("teleport", false))
 		"card_drawn":
-			_show_card(d)
+			# lật thẻ khi quân đã tới ô Cơ Hội; các bước di chuyển do thẻ gây ra chờ thẻ hiện xong
+			board_view.enqueue_action(str(d.get("playerId", "")), func():
+				_show_card(d)
+				await get_tree().create_timer(2.2).timeout)
 		"toast":
 			_toast(d.get("text", ""), d.get("kind", "info"))
 		"action_result":
@@ -1523,6 +1542,17 @@ func _on_pawn_moving(_id: String, pos: Vector2) -> void:
 	cam_target_focus = board_view.position + pos * BOARD_SCALE + Vector2(0, -25)
 	cam_target_w = 1.0
 	cam_release = -1.0
+
+
+func _on_board_idle() -> void:
+	for m in pending_moments:
+		_detect_moments(m[0], m[1])
+	pending_moments.clear()
+	if auto_pending:
+		auto_pending = false
+		_refresh_auto(Game.snap)
+	if not Game.snap.is_empty():
+		_refresh_center(Game.snap)
 
 
 func _on_pawn_stopped(_id: String, _tile: int) -> void:
