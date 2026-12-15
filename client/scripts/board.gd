@@ -19,7 +19,7 @@ const R := Vector2(1968, 568)
 const B := Vector2(998, 1074)
 const L := Vector2(32, 568)
 const N := 13.0
-const C := 1.72
+const C := 2.1   # ô góc (và chiều sâu ô cạnh) to hơn để công trình góc nằm gọn trong ô
 const W := (N - 2.0 * C) / 9.0
 const BAND := 0.42
 const THICK := 26.0
@@ -27,14 +27,14 @@ const THICK := 26.0
 const ASSET := "res://assets/06_Board_V2/%s.png"
 const MINT := Color("#d6e9d5")
 const MINT_DARK := Color("#c6ddc4")
-const LINE := Color("#2c3b35")
+const LINE := Color("#7d6b52")
 ## Ô đất: nền kem sáng; ô đặc biệt: xanh bạc hà; rãnh giữa các ô: xanh đậm
-const TILE_LAND := Color("#fbf6e9")
+const TILE_LAND := Color("#fffdf6")
 const TILE_SPECIAL := Color("#d3ead2")
 const TILE_CORNER := Color("#e3f1da")
 const TILE_BEACH := Color("#d4f1fb")
 const BEACH_COLOR := Color("#0ea5e9")
-const GROOVE := Color("#355247")
+const GROOVE := Color("#b9a98e")
 const GAP := 0.045
 const INNER := Color("#ecdcbd")
 const STRIP_BG := Color("#fffaf0")
@@ -57,9 +57,8 @@ const PAWN_HEIGHT := 104.0
 ## Bố cục một ô (d: 0 = mép ngoài → 1 = mép trong): tên ở giữa, dải giá sát mép trong
 const STRIP_D := 0.64          # dải giá chiếm d ∈ [STRIP_D, 1]
 const NAME_D := 0.34
-## Công trình góc: điểm chân (giữa đáy ảnh) + tỉ lệ phóng. Chân lệch ra mép ngoài bàn (vỉa hè) để không đè ô kế bên
-const CORNER_FOOT := {10: Vector2(78, 606), 20: Vector2(998, 118), 30: Vector2(1952, 626)}
-const CORNER_SCALE := {10: 1.3, 20: 1.25, 30: 1.2}
+const CORNER_FOOT_DY := 52.0   # chân công trình lệch xuống từ tâm ô góc (đứng trên nửa sau của ô)
+const CORNER_SCALE := {0: 1.25, 10: 1.2, 20: 1.25, 30: 1.08}
 
 var board: Array = []
 var manifest: Dictionary = {}
@@ -127,7 +126,7 @@ static func tile_pos(i: int) -> Vector2:
 ## Chỗ quân cờ đứng: lệch về phía không có biển tên để không che chữ
 static func stand_pos(i: int) -> Vector2:
 	if i % 10 == 0:
-		return tile_pos(i)
+		return tile_pos(i) + Vector2(0, 46)  # trước công trình góc
 	return tile_point(i, 0.5, 0.42)
 
 
@@ -146,38 +145,38 @@ func build(p_board: Array) -> void:
 	objects.y_sort_enabled = true
 	add_child(objects)
 
-	# Lớp trung tâm (đường vòng, địa danh, xe cộ)
+	# Lớp trung tâm (đường vòng, địa danh, xe cộ): thu lại theo lòng bàn (ô góc to hơn bản vẽ gốc 1.72)
+	var shrink := (N - 2.0 * C) / (N - 2.0 * 1.72)
+	var ctr := P(N * 0.5, N * 0.5)
 	var cen: Dictionary = manifest.get("center", {})
 	if not cen.is_empty():
-		var cd := _sprite("center_decor", Vector2(cen["x"], cen["y"]))
+		var cd := _sprite("center_decor", ctr + (Vector2(cen["x"], cen["y"]) - ctr) * shrink)
+		cd.scale = Vector2.ONE * shrink
 		# thành phố + mặt nước giữa bàn: làm nét lại sau khi thu nhỏ
 		var vm := ShaderMaterial.new()
 		vm.shader = load("res://shaders/vivid.gdshader")
 		cd.material = vm
 		decor.add_child(cd)
-	# Logo + 2 bộ thẻ đặt lại vị trí để chừa chỗ khu điều khiển giữa bàn
-	_prop("logo", Vector2(1000, 292), 0.72)
-	_prop("deck_co_hoi", Vector2(1000, 840), 0.7)
+	# Logo + bộ thẻ đặt lại vị trí để chừa chỗ khu điều khiển giữa bàn
+	_prop("logo", ctr + (Vector2(1000, 292) - ctr) * shrink, 0.68)
+	_prop("deck_co_hoi", ctr + (Vector2(1000, 840) - ctr) * shrink, 0.66)
 	_street_props()
 
 	for i in 40:
 		_build_tile(i)
 
-	# Công trình 4 góc
-	# Công trình 4 góc: 3 góc đặc biệt phóng to và đẩy ra phía vỉa hè (mép ngoài) để không đè các ô bên cạnh.
-	# Đứng trong lớp chiều sâu, gốc hơi lùi sau tâm ô để quân đứng ở góc luôn ở phía trước.
-	var go: Dictionary = manifest.get("corners", {}).get("0", {})
-	if not go.is_empty():
-		_stand(_sprite("corner_0", Vector2(go["x"], go["y"])), tile_pos(0) + Vector2(0, -24))
+	# Công trình 4 góc: đứng gọn giữa ô góc (ô góc đã phóng to), gốc lùi sau tâm ô để quân đứng góc luôn ở phía trước
 	var tops := {}
-	tops[10] = _corner_sprite("corner_10", 10, CORNER_FOOT[10], CORNER_SCALE[10])
-	tops[30] = _corner_sprite("corner_20", 30, CORNER_FOOT[30], CORNER_SCALE[30])  # hình sân bay
+	_corner_sprite("corner_0", 0, tile_pos(0) + Vector2(0, CORNER_FOOT_DY), CORNER_SCALE[0])
+	# nhà tù lệch về mép ngoài (trái) để mái không lấn chữ ô 11
+	tops[10] = _corner_sprite("corner_10", 10, tile_pos(10) + Vector2(-34, CORNER_FOOT_DY + 8), CORNER_SCALE[10])
+	tops[30] = _corner_sprite("corner_20", 30, tile_pos(30) + Vector2(58, CORNER_FOOT_DY + 14), CORNER_SCALE[30])  # hình sân bay, lệch ra mép ngoài
 	# Góc 20: Sân Vận Động Trống Đồng (vẽ bằng code)
 	var st := Stadium.new()
 	st.scale = Vector2.ONE * CORNER_SCALE[20]
-	st.position = CORNER_FOOT[20]
-	_stand(st, tile_pos(20) + Vector2(0, -24))
-	tops[20] = CORNER_FOOT[20] - Vector2(0, (Stadium.RY + 8.0) * CORNER_SCALE[20])
+	st.position = tile_pos(20) + Vector2(0, -4)
+	_stand(st, tile_pos(20) + Vector2(0, -30))
+	tops[20] = st.position - Vector2(0, (Stadium.RY + 6.0) * CORNER_SCALE[20])
 	# Tên công trình đặt ngay phía trên nóc mỗi công trình góc
 	_corner_label(10, "NHÀ TÙ / THĂM NUÔI", tops[10])
 	_corner_label(20, "SÂN VẬN ĐỘNG TRỐNG ĐỒNG", tops[20])
@@ -259,12 +258,14 @@ func _build_tile(i: int) -> void:
 	var pts := PackedVector2Array()
 	for a in 16:
 		pts.append(Vector2(cos(a * TAU / 16) * 16, sin(a * TAU / 16) * 8))
-	own.polygon = pts
-	own.position = tile_point(i, 0.5, 0.86) if i % 10 != 0 else tile_pos(i)
-	own.z_index = -1
-	own.self_modulate = Color(1, 1, 1, 0)  # chủ đất thể hiện bằng màu dải giá
+	# ô có chủ: phủ nhẹ màu chủ đất lên phần mặt ô (dưới chữ)
+	if i % 10 != 0:
+		own.polygon = PackedVector2Array([tile_point(i, 0.05, 0.04), tile_point(i, 0.95, 0.04), tile_point(i, 0.95, STRIP_D - 0.01), tile_point(i, 0.05, STRIP_D - 0.01)])
+	else:
+		own.polygon = PackedVector2Array()
 	own.visible = false
 	decor.add_child(own)
+	decor.move_child(own, 0)  # dưới tên ô và dải màu
 	tile_owner.append(own)
 	# nhà + vật cản (theo chiều sâu cùng quân cờ)
 	var house := Sprite2D.new()
@@ -308,7 +309,7 @@ func _tile_label(i: int, def: Dictionary) -> void:
 	var name_txt := short_name(def)
 	if kind == "PROPERTY":
 		var nh := _holder(i, NAME_D, x_axis, y_axis)
-		var nl := _sign_text(name_txt.to_upper(), 25, Color("#14201b"))
+		var nl := _sign_text(name_txt.to_upper(), 27, Color("#1f2937"))
 		nl.size = Vector2(width_len * 0.98, depth_len * 0.5)
 		nl.position = -nl.size * 0.5
 		nh.add_child(nl)
@@ -317,7 +318,7 @@ func _tile_label(i: int, def: Dictionary) -> void:
 	var sh := _holder(i, (STRIP_D + 1.0) * 0.5 - GAP * 0.3, x_axis, y_axis)
 	var plate := PanelContainer.new()
 	var ps := StyleBoxFlat.new()
-	ps.bg_color = STRIP_BG
+	ps.bg_color = gcol if kind == "PROPERTY" else STRIP_BG
 	ps.border_color = gcol
 	ps.border_width_top = 0
 	ps.set_content_margin_all(0)
@@ -336,17 +337,16 @@ func _tile_label(i: int, def: Dictionary) -> void:
 	vb.add_theme_constant_override("separation", -6)
 	plate.add_child(vb)
 	if kind != "PROPERTY":
-		var tl := _sign_text(name_txt.to_upper(), 15 if buyable else 18, Color("#1b2a23"))
+		var tl := _sign_text(name_txt.to_upper(), 18 if buyable else 22, Color("#1f2937"))
 		tl.custom_minimum_size = Vector2(pbox.x - 4, 0)
 		vb.add_child(tl)
 	var sub := ""
 	var sub_color := Color("#14532d")
-	if buyable:
-		sub = Game.fmt_short(def["price"])
-	elif kind == "TAX":
+	if kind == "TAX":
 		sub = ("−%d%%" % int(def["taxRate"] * 100)) if def.has("taxRate") else "−" + Game.fmt_short(def.get("tax", 0))
 		sub_color = Color("#b91c1c")
-	if sub != "":
+	if sub != "" or buyable:
+		# ô chưa có nhà: không ghi tiền (chỉ hiện tiền thuê khi đã xây / đã có chủ)
 		var pl := _sign_text(sub.to_upper(), 30 if kind == "PROPERTY" else 22, sub_color)
 		pl.custom_minimum_size = Vector2(pbox.x - 4, 0)
 		vb.add_child(pl)
@@ -445,7 +445,7 @@ func _corner_sprite(tex_name: String, corner: int, foot: Vector2, sc: float) -> 
 	spr.centered = false
 	spr.scale = Vector2.ONE * sc
 	spr.position = foot - Vector2(sz.x * 0.5, sz.y) * sc
-	_stand(spr, tile_pos(corner) + Vector2(0, -24))
+	_stand(spr, tile_pos(corner) + Vector2(0, -30))
 	return foot - Vector2(0, sz.y * sc)
 
 
@@ -462,7 +462,7 @@ func _stand(node: CanvasItem, base: Vector2) -> void:
 func _draw() -> void:
 	# Vỉa hè gạch đỏ quanh bàn cờ (vẽ theo trục bàn để khớp phối cảnh)
 	var view := Rect2(-2400, -1600, 6800, 4400)  # rộng để camera phóng to không lộ mép
-	draw_rect(view, Color("#a8654e"))
+	draw_rect(view, Color("#c7b597"))
 	var su := (R - T) / N
 	var tu := (L - T) / N
 	var rng := RandomNumberGenerator.new()
@@ -474,19 +474,19 @@ func _draw() -> void:
 				continue
 			if a >= 0 and a < N and b >= 0 and b < N:
 				continue  # nằm dưới bàn cờ
-			var tone := 0.9 + rng.randf() * 0.14
-			var base := Color("#c97f5f") if (a + b) % 2 == 0 else Color("#bb7054")
+			var tone := 0.96 + rng.randf() * 0.06
+			var base := Color("#dccbae") if (a + b) % 2 == 0 else Color("#d3c1a3")
 			if rng.randf() < 0.045:
-				base = Color("#948d84")  # viên vá xi măng
+				base = Color("#c9c4ba")  # viên vá xi măng
 			draw_colored_polygon(PackedVector2Array([o, o + su, o + su + tu, o + tu]), Color(base.r * tone, base.g * tone, base.b * tone))
 			if rng.randf() < 0.06:  # vết nứt
 				var c0 := o + su * rng.randf() + tu * rng.randf()
-				draw_polyline(PackedVector2Array([c0, c0 + su * 0.3 + tu * 0.1, c0 + su * 0.45 + tu * 0.35]), Color(0.25, 0.12, 0.06, 0.5), 1.5)
-	var grout := Color("#7a4634")
+				draw_polyline(PackedVector2Array([c0, c0 + su * 0.3 + tu * 0.1, c0 + su * 0.45 + tu * 0.35]), Color(0.35, 0.25, 0.15, 0.25), 1.5)
+	var grout := Color("#b9a282")
 	for k in range(-22, 36):
-		draw_line(T + su * k + tu * -20, T + su * k + tu * 34, grout, 3.0)
+		draw_line(T + su * k + tu * -20, T + su * k + tu * 34, grout, 2.0)
 	for k in range(-20, 34):
-		draw_line(T + tu * k + su * -22, T + tu * k + su * 36, grout, 3.0)
+		draw_line(T + tu * k + su * -22, T + tu * k + su * 36, grout, 2.0)
 	# lá bàng rụng + vỏ hướng dương
 	for k in 70:
 		var p := Vector2(-500 + rng.randf() * 3000, -300 + rng.randf() * 1700)
@@ -520,18 +520,13 @@ func _draw() -> void:
 		var def: Dictionary = board[i] if i < board.size() else {}
 		var kind: String = def.get("kind", "")
 		var base: Color = TILE_CORNER if i % 10 == 0 else (TILE_LAND if kind == "PROPERTY" else (TILE_BEACH if kind == "BEACH" else TILE_SPECIAL))
-		if kind == "PROPERTY":
-			base = (GROUP_COLOR.get(def.get("group", ""), Color.GRAY) as Color).lerp(Color.WHITE, 0.5)
+
 		# độ dày tấm ô (mép dưới tối) → cảm giác nổi
 		var thick := PackedVector2Array()
 		for v in poly:
 			thick.append(v + Vector2(0, 5))
 		draw_colored_polygon(thick, base.darkened(0.35))
 		draw_colored_polygon(poly, base)
-		if i % 10 != 0:
-			# vạch màu cụm ngăn phần tên với dải giá
-			var gc: Color = GROUP_COLOR.get(def.get("group", ""), BEACH_COLOR if kind == "BEACH" else Color("#7aa69a"))
-			draw_line(tile_point(i, 0.0 + GAP * 1.2, STRIP_D - 0.02), tile_point(i, 1.0 - GAP * 1.2, STRIP_D - 0.02), gc.darkened(0.1), 5.0)
 		# vệt sáng mép trên của tấm
 		draw_line(poly[0], poly[1], Color(1, 1, 1, 0.75), 2.0)
 		draw_line(poly[0], poly[3], Color(1, 1, 1, 0.55), 2.0)
@@ -639,7 +634,7 @@ func apply_snapshot(snap: Dictionary, player_colors: Dictionary) -> void:
 		var oid = t.get("owner")
 		tile_owner[i].visible = oid != null and oid != ""
 		if tile_owner[i].visible:
-			tile_owner[i].color = player_colors.get(oid, Color.WHITE)
+			tile_owner[i].color = Color(player_colors.get(oid, Color.WHITE), 0.3)
 		tile_shade[i].visible = t.get("mortgaged", false)
 		var plate = tile_plate[i] if i < tile_plate.size() else null
 		if plate != null and is_instance_valid(plate):
@@ -647,16 +642,19 @@ func apply_snapshot(snap: Dictionary, player_colors: Dictionary) -> void:
 			var sl: Label = plate.get_meta("sub_label") if plate.has_meta("sub_label") else null
 			if tile_owner[i].visible:
 				var oc: Color = player_colors.get(oid, Color.WHITE)
-				# ô có chủ: dải giá đổi sang màu chủ đất, hiện tiền thuê hiện tại
+				# ô có chủ: dải đổi sang màu chủ đất; tiền thuê chỉ hiện khi đã có nhà (ô đất thường) hoặc với bến xe/biển/điện nước
 				pst.bg_color = oc
-				if sl and int(t.get("rent", 0)) > 0:
+				var show_rent := int(t.get("level", 0)) > 0 or str(board[i].get("kind", "")) != "PROPERTY"
+				if sl and not show_rent:
+					sl.text = ""
+				if sl and show_rent and int(t.get("rent", 0)) > 0:
 					sl.text = "THUÊ " + Game.fmt_short(float(t["rent"])).to_upper()
 					sl.add_theme_color_override("font_color", Color.WHITE)
 					sl.add_theme_constant_override("outline_size", 6)
 					sl.add_theme_color_override("font_outline_color", oc.darkened(0.55))
 					sl.add_theme_font_size_override("font_size", int(plate.get_meta("sub_size", 26)) - 6)
 			else:
-				pst.bg_color = STRIP_BG
+				pst.bg_color = plate.get_meta("group_color") if str(board[i].get("kind", "")) == "PROPERTY" else STRIP_BG
 				if sl:
 					sl.text = plate.get_meta("sub_text")
 					sl.add_theme_color_override("font_color", plate.get_meta("sub_color"))
@@ -669,6 +667,9 @@ func apply_snapshot(snap: Dictionary, player_colors: Dictionary) -> void:
 			var base: String = HOUSE_TEX[mini(lv, 4)]
 			var owned_tex := UIKit.tex("res://assets/02_Dice_And_Board/owned/%s_%s.png" % [base, _owner_hex(oid)])
 			tile_house[i].texture = owned_tex if owned_tex else UIKit.tex("res://assets/02_Dice_And_Board/%s.png" % base)
+			# đáy ảnh nhà chạm đúng chân (không thòng xuống che chữ trên ô)
+			if tile_house[i].texture:
+				tile_house[i].offset = Vector2(0, -tile_house[i].texture.get_height() * 0.5 + 4)
 			# Landmark: to hơn
 			tile_house[i].scale = Vector2(0.95, 0.95) if lv >= 4 else Vector2(0.85, 0.85)
 		_set_festival(i, int(t.get("festival", 0)))

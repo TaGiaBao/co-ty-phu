@@ -148,6 +148,8 @@ func _build_layout() -> void:
 	leaf_shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var lsm := ShaderMaterial.new()
 	lsm.shader = load("res://shaders/leaf_shade.gdshader")
+	lsm.set_shader_parameter("strength", 0.08)
+	lsm.set_shader_parameter("light", 0.05)
 	leaf_shade.material = lsm
 	add_child(leaf_shade)
 	street = Street.new()
