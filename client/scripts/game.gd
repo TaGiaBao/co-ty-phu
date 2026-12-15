@@ -51,6 +51,8 @@ func _ready() -> void:
 		if typeof(origin) == TYPE_STRING and origin.begins_with("http"):
 			settings["endpoint"] = origin
 	net.endpoint = settings["endpoint"]
+	if Array(OS.get_cmdline_user_args()).any(func(a): return a.begins_with("--boardshot")):
+		add_child(load("res://tests/board_shot.gd").new())
 	if Array(OS.get_cmdline_user_args()).any(func(a): return a.begins_with("--autotest")):
 		add_child(load("res://tests/autotest.gd").new())
 

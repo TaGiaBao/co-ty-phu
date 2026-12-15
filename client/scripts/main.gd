@@ -168,8 +168,9 @@ func _build_layout() -> void:
 		for x in [26.0, top.size.x - 26.0]:
 			top.draw_line(Vector2(x, -20), Vector2(x, 2), Color("#1a1a1c"), 2.0)
 			top.draw_circle(Vector2(x, 2), 3.0, Color("#1a1a1c")))
-	top.position = Vector2(420, 14)
-	top.custom_minimum_size = Vector2(440, 0)
+	# đặt lệch phải để chừa chỗ cho tên Sân Vận Động Trống Đồng ở giữa phía trên
+	top.position = Vector2(738, 14)
+	top.custom_minimum_size = Vector2(262, 0)
 	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(top)
 	var tv := VBoxContainer.new()
@@ -184,6 +185,7 @@ func _build_layout() -> void:
 	hover_label = UIKit.label("", 12, Color("#fff4da"), false)
 	hover_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	tv.add_child(hover_label)
+	hover_label.visible = false  # thông tin ô đã có thẻ nổi theo chuột
 
 	# 4 góc người chơi
 	for i in 4:
@@ -255,7 +257,7 @@ func _build_layout() -> void:
 
 	# Dòng tin sự kiện (cột trái, giữa 2 thẻ người chơi)
 	feed_box = VBoxContainer.new()
-	feed_box.position = Vector2(10, 138)
+	feed_box.position = Vector2(10, 470)  # cột trái phía dưới (chừa chỗ cho nhà tù + tên góc phía trên)
 	feed_box.custom_minimum_size = Vector2(262, 0)
 	feed_box.add_theme_constant_override("separation", 5)
 	feed_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -331,7 +333,7 @@ func _refresh_top(s: Dictionary) -> void:
 	var wname: String = Game.weather_names.get(w.get("type", "NONE"), "Trời đẹp")
 	var wtxt := "☀ " + wname if w.get("type", "NONE") == "NONE" else "🌧 %s (còn %d vòng)" % [wname, int(w.get("rounds", 0))]
 	var code: String = s.get("roomCode", "")
-	top_info.text = "☕ QUÁN CỜ TỶ PHÚ   •   Vòng %d/%d   •   %s%s" % [int(s.get("round", 1)), int(s.get("maxRounds", 0)), wtxt, ("   •   Phòng " + code) if code != "" else ""]
+	top_info.text = "☕ Vòng %d/%d  •  %s%s" % [int(s.get("round", 1)), int(s.get("maxRounds", 0)), wtxt, ("\nPhòng " + code) if code != "" else ""]
 
 
 # ---------- 4 góc người chơi ----------
@@ -1487,7 +1489,7 @@ func _refresh_feed(s: Dictionary) -> void:
 	var head := UIKit.label("📋 BẢNG TIN QUÁN", 15, Color("#ffe27a"), false)
 	head.add_theme_font_override("font", UIKit.sign_font())
 	bv.add_child(head)
-	var show: Array = logs.slice(maxi(0, logs.size() - 3))  # 3 tin gần nhất (không che bàn cờ)
+	var show: Array = logs.slice(maxi(0, logs.size() - 2))  # 2 tin gần nhất (vừa khoảng trống dưới nhà tù)
 	for k in show.size():
 		var e: Dictionary = show[k]
 		var col := Color(CHALK_COLORS.get(e.get("category", "SYSTEM"), "#f5f5f0"))
