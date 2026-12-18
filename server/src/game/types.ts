@@ -40,6 +40,8 @@ export interface PlayerModel {
   mood: Mood;
   /** Đã đáp Sân Bay Quốc Tế: lượt sau được bay tới ô bất kỳ */
   travelPending: boolean;
+  /** Vòng bàn đang đi (1 = chưa qua Xuất Phát lần nào) */
+  lap: number;
 }
 
 export interface TileState {
@@ -59,6 +61,8 @@ export interface Offer {
   tile: number;
   /** Cấp lúc mở lượt xây — chỉ được xây Landmark nếu đã có đủ 3 nhà từ trước */
   startLevel: number;
+  /** Cấp cao nhất được xây trong lượt này (mặc định suy từ startLevel) */
+  cap?: number;
 }
 
 export type WinReason = "LAST_STANDING" | "NET_WORTH" | "MONOPOLY_GROUPS" | "MONOPOLY_SIDE" | "MONOPOLY_TRANSPORT" | "MONOPOLY_BEACH";

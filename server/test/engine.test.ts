@@ -129,7 +129,7 @@ describe("FSM cơ bản", () => {
 });
 
 describe("Xây nhà & thanh lý", () => {
-  it("mua đất xong xây nhà ngay trên ô đó (tối đa 3 nhà), không xây ô khác", () => {
+  it("mua đất xong xây nhà ngay trên ô đó (lần đầu tối đa lv2), không xây ô khác", () => {
     const { e, rng, a } = setup();
     rng.push(1, 2); // → 3
     e.roll(a.id);
@@ -137,11 +137,11 @@ describe("Xây nhà & thanh lý", () => {
     expect(e.offer?.kind).toBe("UPGRADE");
     e.tiles[1].owner = a.id;
     expect(e.upgrade(a.id, 1).ok).toBe(false); // không phải ô vừa đáp
-    for (let i = 1; i <= 3; i++) expect(e.upgrade(a.id, 3).ok).toBe(true);
-    expect(e.tiles[3].level).toBe(3);
+    for (let i = 1; i <= 2; i++) expect(e.upgrade(a.id, 3).ok).toBe(true);
+    expect(e.tiles[3].level).toBe(2);
     expect(e.offer).toBeNull();
-    expect(e.upgrade(a.id, 3).ok).toBe(false); // Landmark phải đợi lần sau
-    expect(a.money).toBe(RULES.startMoney - BOARD[3].price! - 3 * BOARD[3].buildCost!);
+    expect(e.upgrade(a.id, 3).ok).toBe(false); // lv3 phải đợi vòng sau
+    expect(a.money).toBe(RULES.startMoney - BOARD[3].price! - 2 * BOARD[3].buildCost!);
   });
 
   it("đáp lại ô có 3 nhà → xây Landmark; cụm màu nhân đôi thuê", () => {
@@ -163,6 +163,7 @@ describe("Xây nhà & thanh lý", () => {
     const { e, rng, a, b } = setup();
     e.tiles[3].owner = b.id;
     e.tiles[3].level = 1;
+    a.lap = 2;
     rng.push(1, 2);
     e.roll(a.id);
     const rent = BOARD[3].rent![1];
@@ -176,6 +177,7 @@ describe("Xây nhà & thanh lý", () => {
 
     const s2 = setup();
     s2.e.tiles[3].owner = s2.b.id;
+    s2.a.lap = 2;
     s2.e.tiles[3].level = 4;
     s2.rng.push(1, 2);
     s2.e.roll(s2.a.id);
@@ -274,6 +276,12 @@ describe("Luật kiểu ZingPlay", () => {
     expect(e.buy(a.id, 2).ok).toBe(true);
     expect(e.tiles[3].level).toBe(2);
     expect(a.money).toBe(RULES.startMoney - BOARD[3].price! - 2 * BOARD[3].buildCost!);
+    // vòng bàn thứ 2 quay lại: xây thẳng lên cấp chọn
+    a.tileIndex = 0;
+    a.lap = 2;
+    e.phase = "AWAIT_ROLL";
+    rng.push(1, 2);
+    e.roll(a.id);
     expect(e.upgradeTo(a.id, 3, 3).ok).toBe(true);
     expect(e.tiles[3].level).toBe(3);
   });
@@ -582,6 +590,7 @@ describe("Bàn cờ & thẻ Khí Tượng", () => {
   it("Sương mù: không được mua lại đất", () => {
     const { e, rng, a, b } = setup();
     e.tiles[3].owner = b.id;
+    a.lap = 2;
     e.weather = { type: "SUONG_MU", rounds: 2 };
     rng.push(1, 2);
     e.roll(a.id);
@@ -703,5 +712,67 @@ describe("Bãi biển 2 cấp: cờ → ô dù", () => {
     expect(s.a.money).toBe(RULES.startMoney);
     expect(s.e.sellHouse(s.a.id, 7).ok).toBe(true);
     expect(s.a.money).toBe(RULES.startMoney + beach.buildCost! * RULES.sellHouseRate);
+  });
+});
+
+describe("Cấp nhà theo vòng bàn", () => {
+  const go = (s: ReturnType<typeof setup>, who: number) => {
+    const p = s.e.players[who];
+    p.tileIndex = 0;
+    s.e.phase = "AWAIT_ROLL";
+    s.e.currentIdx = who;
+    s.rng.push(1, 2); // → 3
+    s.e.roll(p.id);
+  };
+
+  it("mua chọn sẵn cấp: cao nhất lv2 dù đòi lv3, không hỏi lại", () => {
+    const s = setup();
+    go(s, 0);
+    expect(s.e.snapshot().offer).toMatchObject({ kind: "BUY", maxLevel: 2 });
+    s.e.buy(s.a.id, 3);
+    expect(s.e.tiles[3].level).toBe(2);
+    expect(s.e.offer).toBeNull();
+  });
+
+  it("vòng 1: đất mình chỉ tới lv2, đất người khác không mua lại được", () => {
+    const s = setup();
+    s.e.tiles[3] = { ...s.e.tiles[3], owner: s.a.id, level: 1 };
+    go(s, 0);
+    expect(s.e.upgradeTo(s.a.id, 3, 3).ok).toBe(false);
+    expect(s.e.upgradeTo(s.a.id, 3, 2).ok).toBe(true);
+    go(s, 1);
+    expect(s.e.offer).toBeNull();
+    expect(s.e.takeover(s.b.id).ok).toBe(false);
+  });
+
+  it("vòng 2: quay lại đất mình thì lên lv3", () => {
+    const s = setup();
+    s.e.tiles[3] = { ...s.e.tiles[3], owner: s.a.id, level: 2 };
+    s.a.lap = 2;
+    go(s, 0);
+    expect(s.e.upgradeTo(s.a.id, 3, 3).ok).toBe(true);
+    expect(s.e.tiles[3].level).toBe(3);
+  });
+
+  it("vòng 2: người khác mua lại rồi lên lv3, đổi chủ; chưa được xây Landmark", () => {
+    const s = setup();
+    s.e.tiles[3] = { ...s.e.tiles[3], owner: s.a.id, level: 2 };
+    s.b.lap = 2;
+    go(s, 1);
+    expect(s.e.takeover(s.b.id).ok).toBe(true);
+    expect(s.e.tiles[3]).toMatchObject({ owner: s.b.id, level: 2 });
+    expect(s.e.upgradeTo(s.b.id, 3, 4).ok).toBe(false);
+    expect(s.e.upgradeTo(s.b.id, 3, 3).ok).toBe(true);
+    expect(s.e.offer).toBeNull();
+  });
+
+  it("qua Xuất Phát thì sang vòng bàn mới", () => {
+    const s = setup();
+    s.a.tileIndex = 38;
+    s.rng.push(1, 2);
+    s.e.roll(s.a.id);
+    expect(s.a.lap).toBe(2);
+    expect(s.b.lap).toBe(1);
+    expect(s.e.snapshot().players[0].lap).toBe(2);
   });
 });

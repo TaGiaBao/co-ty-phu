@@ -98,8 +98,12 @@ export const BOARD_SIZE = BOARD.length;
 export const JAIL_INDEX = 10;
 /** Cấp 1..3 = nhà; cấp 4 = Landmark */
 export const MAX_HOUSE_LEVEL = 3;
+/** Lần đầu đáp ô (mua đất) chỉ xây tới lv2; lv3 phải đợi từ vòng bàn thứ 2 */
+export const FIRST_BUILD_LEVEL = 2;
+/** Từ vòng bàn này mới được mua lại đất đối thủ và xây lv3 */
+export const TAKEOVER_LAP = 2;
 export const MAX_LEVEL = 4;
-export const LEVEL_NAMES = ["Đất trống", "Nhà cấp 4", "Nhà ống", "Chung cư mini", "Landmark"];
+export const LEVEL_NAMES = ["Đất trống", "Lv1 Nhà cấp 4", "Lv2 Nhà ống", "Lv3 Chung cư", "Landmark"];
 /** Bãi biển: level 0 = cắm cờ (vừa mua), level 1 = cắm ô dù */
 export const BEACH_LEVEL_NAMES = ["Cắm cờ", "Cắm ô dù"];
 export const BEACH_MAX_LEVEL = 1;

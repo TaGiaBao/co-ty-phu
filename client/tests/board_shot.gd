@@ -53,6 +53,7 @@ func _ready() -> void:
 	await get_tree().create_timer(1.6).timeout
 	if board_only:
 		var bv: Node = get_tree().root.find_children("*", "BoardView", true, false)[0]
+		bv.set_process_unhandled_input(false)  # chuột rê qua không bật thẻ thông tin ô
 		_hide_except(get_tree().current_scene, bv)
 		get_window().size = Vector2i(2560, 1440)
 		await get_tree().create_timer(0.5).timeout

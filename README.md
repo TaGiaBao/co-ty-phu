@@ -58,9 +58,9 @@ cd D:\ctp\server; npm test; npm run typecheck
 
 Luật chơi theo kiểu Cờ Tỷ Phú ZingPlay; đồ họa riêng của game giữ nguyên.
 
-- **Mua đất xong xây luôn tới 3 nhà** trên ô đó. Không cần đủ cụm màu, nhưng chỉ xây được trên ô vừa dừng chân.
+- **Mua đất xong xây luôn tới Lv2** trên ô đó. Từ **vòng bàn thứ 2** (đã qua Xuất Phát), quay lại đất mình thì lên **Lv3**. Không cần đủ cụm màu, nhưng chỉ xây được trên ô vừa dừng chân.
 - **Landmark** (cấp 4): dừng lại ô đã có 3 nhà của mình thì được xây. Tiền thuê bằng 1.6 lần Chung cư mini. Landmark không bị mua lại.
-- **Mua lại**: trả tiền thuê xong, được mua ô của đối thủ với giá gấp 2 lần (đất + nhà). Mua xong được xây tiếp.
+- **Mua lại** (chỉ từ vòng bàn thứ 2): trả tiền thuê xong, được mua ô của đối thủ với giá gấp 2 lần (đất + nhà). Mua xong được xây tiếp.
 - **Đủ cụm màu**: tiền thuê gấp đôi ở mọi cấp. **Lễ Hội** (thẻ Cơ Hội hoặc Khí Tượng): tiền thuê ô đắt nhất của mình gấp đôi.
 - **Sân Bay Quốc Tế** (ô 20): lượt sau được bay tới bất kỳ ô nào, gửi message `travel {targetTile}`.
 - **Dừng đúng Xuất Phát**: được xây miễn phí 1 cấp nhà trên một ô đất bất kỳ của mình.

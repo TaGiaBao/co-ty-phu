@@ -395,7 +395,7 @@ func _refresh_corners(players: Array, s: Dictionary) -> void:
 			tw_m.tween_method(func(x: float): money.text = "💰 " + Game.fmt_money(x), old_money, float(p["money"]), 0.9).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
 		else:
 			money.text = "💰 " + Game.fmt_money(p["money"])
-		var tags: Array[String] = ["🏠 %d ô" % _owned_count(id, s), "🎒 %d" % int(p.get("itemCount", 0))]
+		var tags: Array[String] = ["🏠 %d ô" % _owned_count(id, s), "🎒 %d" % int(p.get("itemCount", 0)), "🔁 %d" % int(p.get("lap", 1))]
 		if p.get("isBankrupt"): tags = ["💀 Phá sản"]
 		if p.get("inJail"): tags.append("⛓ Ngồi tù")
 		if p.get("isBot"): tags.append("🤖 Bot")
@@ -830,8 +830,8 @@ func _dialog_buy(i: int) -> void:
 	var price: float = d.get("price", 0)
 	if d.get("kind") == "PROPERTY":
 		# chọn luôn loại nhà xây kèm (giống Cờ Tỷ Phú ZingPlay)
-		v.add_child(_ink("Chọn loại nhà xây kèm:", 15, C_INK, true))
-		_house_picker(v, i, 0, 3, price, true, Color("#16a34a"), func(level: int):
+		v.add_child(_ink("Chọn nhà xây kèm (Lv3 xây được từ vòng sau):", 15, C_INK, true))
+		_house_picker(v, i, 0, 2, price, true, Color("#16a34a"), func(level: int):
 			Game.net.send("property_action", {"action": "BUY", "level": level}))
 	elif beach:
 		_house_picker(v, i, 0, 1, price, true, Color("#0284c7"), func(level: int):
@@ -926,7 +926,7 @@ func _house_picker(v: VBoxContainer, i: int, from_level: int, max_level: int, ba
 			var bx := Control.new()
 			bx.custom_minimum_size = Vector2(0, 66)
 			bx.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			var mark := BoardView.BeachMark.new()
+			var mark := BoardView.OwnerMark.new()
 			mark.setup(Color(Game.me().get("color", "#ef4444")), lv)
 			mark.position = Vector2(52 if lv > 0 else 40, 60)
 			mark.scale = Vector2.ONE * 1.1
@@ -984,7 +984,7 @@ func _dialog_upgrade(o: Dictionary) -> void:
 	var v := _dialog(auto_layer, "🏖 CẮM Ô DÙ?" if Game.board[i].get("kind") == "BEACH" else "🏛 XÂY LANDMARK?" if max_lv > 3 else "🏗 CHỌN LOẠI NHÀ", Color("#2563eb"), 520)
 	_property_card(i, v)
 	if lv >= max_lv:
-		v.add_child(_ink("Đủ 3 nhà rồi — lần sau dừng lại đây để xây Landmark!", 14, C_MUTED, true))
+		v.add_child(_ink("Đã đạt cấp cao nhất của lượt này.", 14, C_MUTED, true))
 		var h := _row(v)
 		var done := UIKit.button("✔ XONG", Color("#78716c"), 17)
 		done.pressed.connect(func(): Game.net.send("property_action", {"action": "SKIP_BUY"}))
@@ -1258,8 +1258,9 @@ func _close_modal() -> void:
 
 const RULES_TEXT := """• Bắt đầu với 15 triệu; người đi sau được bù thêm 900k mỗi lượt đứng sau (bớt lợi thế đi trước). Tung 2 xúc xắc, đi theo chiều kim đồng hồ.
 • Giá thành phố tăng dần theo chiều đi (600k → 4tr). Qua XUẤT PHÁT nhận lương 1.5 triệu; dừng đúng Xuất Phát được xây miễn phí 1 cấp nhà.
-• Đáp thành phố trống: mua đất và CHỌN LOẠI NHÀ xây kèm. Chỉ xây được trên ô vừa dừng chân. Đủ 3 nhà, lần sau dừng lại được xây LANDMARK.
-• Đáp đất người khác: trả tiền thuê (ô có chủ hiện sẵn mức thuê), rồi được MUA LẠI với giá ×1.5 giá trị đất + nhà (trừ Landmark).
+• VÒNG 1: đáp thành phố trống thì mua đất và xây Lv1 hoặc Lv2. Chỉ xây được trên ô vừa dừng chân.
+• TỪ VÒNG 2 (đã qua Xuất Phát, xem số 🔁 trên thẻ): quay lại đất mình thì lên Lv3; đã có Lv3 thì xây LANDMARK.
+• Đáp đất người khác: trả tiền thuê (ô có chủ hiện sẵn mức thuê), rồi từ vòng 2 được MUA LẠI với giá ×1.5 giá trị đất + nhà (trừ Landmark) và xây tiếp lên Lv3. Nhà đổi sang màu người mua.
 • Đủ cụm màu: thuê ×2. BÃI BIỂN: mua thì cắm cờ, trả thêm 1 triệu cắm ô dù để thuê ×2; càng nhiều bãi thuê càng cao.
 • SÂN VẬN ĐỘNG TRỐNG ĐỒNG: tổ chức lễ hội ×3; tổ chức lại cùng thành phố ×4 → ×6 → ×10 → ×20.
 • SÂN BAY QUỐC TẾ: lượt sau bay tới ô bất kỳ. THUẾ (1 ô): nộp 10% tổng tài sản.
