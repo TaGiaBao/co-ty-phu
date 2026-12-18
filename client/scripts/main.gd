@@ -574,7 +574,7 @@ func _can_upgrade(i: int) -> bool:
 		return false
 	var d: Dictionary = Game.board[i]
 	var tiles: Array = Game.snap.get("tiles", [])
-	if d.get("kind") != "PROPERTY" or i >= tiles.size():
+	if d.get("kind") not in ["PROPERTY", "BEACH"] or i >= tiles.size():
 		return false
 	var t: Dictionary = tiles[i]
 	var offer = Game.snap.get("offer")
@@ -781,7 +781,10 @@ func _property_card(i: int, parent: Control) -> void:
 		parent.add_child(_ink("Đủ cụm màu: thuê ×2  •  Lễ Hội: thuê ×3 → ×20", 13, Color("#15803d"), true))
 		parent.add_child(_ink("Xây mỗi nhà: %s  •  Landmark: %s  •  Thế chấp: %s" % [Game.fmt_short(d["buildCost"]), Game.fmt_short(d["buildCost"] * Game.rules.get("landmarkCostMult", 2)), Game.fmt_short(d["price"] * 0.5)], 13, C_MUTED, true))
 	elif kind == "BEACH":
-		parent.add_child(_ink("Thuê: 300k / 600k / 1.2tr theo số bãi biển cùng chủ. Không xây nhà.", 14, C_INK, true))
+		var rb: Array = d["rent"]
+		parent.add_child(_ink("🚩 Cắm cờ: thuê %s   •   🏖 Cắm ô dù: thuê %s\nMỗi bãi biển có thêm: thuê ×2 (đủ 3 bãi là thắng độc quyền)." % [Game.fmt_short(rb[0]), Game.fmt_short(rb[mini(1, rb.size() - 1)])], 14, C_INK, true))
+		if t.get("owner"):
+			parent.add_child(_ink("▶ Đang: " + _level_name(i, int(t.get("level", 0))), 14, Color("#0369a1"), true))
 	elif kind == "TRANSPORT":
 		parent.add_child(_ink("Thuê: 250k / 500k / 1tr theo số bến xe, ga cùng chủ (có đủ 3 là thắng độc quyền).\nKẹt xe giờ cao điểm: phí ×2.", 14, C_INK, true))
 	elif kind == "UTILITY":
@@ -820,7 +823,8 @@ func _property_card(i: int, parent: Control) -> void:
 
 func _dialog_buy(i: int) -> void:
 	var d: Dictionary = Game.board[i]
-	var v := _dialog(auto_layer, "MUA ĐẤT?", Color("#16a34a"), 520 if d.get("kind") == "PROPERTY" else 400)
+	var beach: bool = d.get("kind") == "BEACH"
+	var v := _dialog(auto_layer, "🏖 MUA BÃI BIỂN?" if beach else "MUA ĐẤT?", Color("#0284c7") if beach else Color("#16a34a"), 520 if d.get("kind") == "PROPERTY" else 420)
 	_property_card(i, v)
 	var money: float = Game.me().get("money", 0)
 	var price: float = d.get("price", 0)
@@ -828,6 +832,9 @@ func _dialog_buy(i: int) -> void:
 		# chọn luôn loại nhà xây kèm (giống Cờ Tỷ Phú ZingPlay)
 		v.add_child(_ink("Chọn loại nhà xây kèm:", 15, C_INK, true))
 		_house_picker(v, i, 0, 3, price, true, Color("#16a34a"), func(level: int):
+			Game.net.send("property_action", {"action": "BUY", "level": level}))
+	elif beach:
+		_house_picker(v, i, 0, 1, price, true, Color("#0284c7"), func(level: int):
 			Game.net.send("property_action", {"action": "BUY", "level": level}))
 	else:
 		v.add_child(_ink("Tiền mặt sau khi mua: " + Game.fmt_money(money - price), 14, C_MUTED if money >= price else Color("#b91c1c"), true))
@@ -842,6 +849,12 @@ func _dialog_buy(i: int) -> void:
 		h.add_child(skip)
 
 
+## Tên cấp của ô: nhà (thành phố) hoặc cờ / ô dù (bãi biển)
+func _level_name(i: int, lv: int) -> String:
+	var names: Array = Game.beach_level_names if Game.board[i].get("kind") == "BEACH" else Game.level_names
+	return str(names[lv]) if lv < names.size() else ""
+
+
 func _level_cost(i: int, lv: int) -> float:
 	var b: float = Game.board[i].get("buildCost", 0)
 	return b * (Game.rules.get("landmarkCostMult", 2) if lv > 3 else 1)
@@ -850,6 +863,7 @@ func _level_cost(i: int, lv: int) -> float:
 ## Hàng thẻ chọn loại nhà: mỗi thẻ có hình nhà (màu của bạn), tên, tổng tiền. Bấm thẻ để chọn, bấm nút để xác nhận.
 func _house_picker(v: VBoxContainer, i: int, from_level: int, max_level: int, base_cost: float, land_option: bool, accent: Color, on_confirm: Callable) -> void:
 	var money: float = Game.me().get("money", 0)
+	var beach: bool = Game.board[i].get("kind") == "BEACH"
 	var hex: String = String(Game.me().get("color", "")).trim_prefix("#").to_lower()
 	var row := _row(v)
 	row.add_theme_constant_override("separation", 8)
@@ -871,7 +885,7 @@ func _house_picker(v: VBoxContainer, i: int, from_level: int, max_level: int, ba
 			var card: Button = state["cards"][k]
 			card.button_pressed = k == lv
 		var tot: float = total_of.call(lv)
-		var nm: String = "CHỈ MUA ĐẤT" if lv == 0 else String(Game.level_names[lv]).to_upper()
+		var nm: String = "CHỈ MUA ĐẤT" if lv == 0 and not beach else _level_name(i, lv).to_upper()
 		confirm.text = "✔ %s — %s" % [nm, Game.fmt_short(tot)]
 		confirm.disabled = money < tot
 	for lv in options:
@@ -907,7 +921,18 @@ func _house_picker(v: VBoxContainer, i: int, from_level: int, max_level: int, ba
 		img.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		img.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 		img.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		if lv > 0:
+		if beach:
+			# cờ / ô dù đúng màu của bạn
+			var bx := Control.new()
+			bx.custom_minimum_size = Vector2(0, 66)
+			bx.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			var mark := BoardView.BeachMark.new()
+			mark.setup(Color(Game.me().get("color", "#ef4444")), lv)
+			mark.position = Vector2(52 if lv > 0 else 40, 60)
+			mark.scale = Vector2.ONE * 1.1
+			bx.add_child(mark)
+			bv.add_child(bx)
+		elif lv > 0:
 			var base: String = BoardView.HOUSE_TEX[mini(lv, 4)]
 			var tex := UIKit.tex("res://assets/02_Dice_And_Board/owned/%s_%s.png" % [base, hex])
 			img.texture = tex if tex else UIKit.tex("res://assets/02_Dice_And_Board/%s.png" % base)
@@ -919,7 +944,7 @@ func _house_picker(v: VBoxContainer, i: int, from_level: int, max_level: int, ba
 			flag.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 			flag.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			bv.add_child(flag)
-		var nm := UIKit.label("Chỉ đất" if lv == 0 else String(Game.level_names[lv]), 13, C_INK, false)
+		var nm := UIKit.label("Chỉ đất" if lv == 0 and not beach else _level_name(i, lv), 13, C_INK, false)
 		nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		nm.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		bv.add_child(nm)
@@ -956,7 +981,7 @@ func _dialog_upgrade(o: Dictionary) -> void:
 	var t: Dictionary = Game.snap.get("tiles", [])[i]
 	var lv := int(t.get("level", 0))
 	var max_lv := int(o.get("maxLevel", 3))
-	var v := _dialog(auto_layer, "🏛 XÂY LANDMARK?" if max_lv > 3 else "🏗 CHỌN LOẠI NHÀ", Color("#2563eb"), 520)
+	var v := _dialog(auto_layer, "🏖 CẮM Ô DÙ?" if Game.board[i].get("kind") == "BEACH" else "🏛 XÂY LANDMARK?" if max_lv > 3 else "🏗 CHỌN LOẠI NHÀ", Color("#2563eb"), 520)
 	_property_card(i, v)
 	if lv >= max_lv:
 		v.add_child(_ink("Đủ 3 nhà rồi — lần sau dừng lại đây để xây Landmark!", 14, C_MUTED, true))
@@ -1052,16 +1077,17 @@ func _asset_list(liquidate_mode := false) -> Control:
 		h.add_theme_constant_override("separation", 6)
 		row.add_child(h)
 		var lv := int(t.get("level", 0))
-		var lvl_name: String = Game.level_names[lv] if lv < Game.level_names.size() else ""
-		var label := _ink("%s — %s%s" % [d["name"], lvl_name if d.get("kind") == "PROPERTY" else "", "  [THẾ CHẤP]" if t.get("mortgaged") else ""], 13)
+		var is_beach: bool = d.get("kind") == "BEACH"
+		var lvl_name := _level_name(i, lv)
+		var label := _ink("%s — %s%s" % [d["name"], lvl_name if d.get("kind") == "PROPERTY" or is_beach else "", "  [THẾ CHẤP]" if t.get("mortgaged") else ""], 13)
 		label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		h.add_child(label)
 		if not my:
 			continue
 		if not liquidate_mode and phase == "ACTION" and _can_upgrade(i):
-			h.add_child(_small_btn("XÂY −%s" % Game.fmt_short(d["buildCost"]), Color("#2563eb"), "UPGRADE", i))
+			h.add_child(_small_btn(("CẮM DÙ −%s" if is_beach else "XÂY −%s") % Game.fmt_short(d["buildCost"]), Color("#2563eb"), "UPGRADE", i))
 		if lv > 0 and phase in ["AWAIT_ROLL", "ACTION", "LIQUIDATE"]:
-			h.add_child(_small_btn("BÁN NHÀ +%s" % Game.fmt_short(d["buildCost"] * 0.5), Color("#b45309"), "SELL_HOUSE", i))
+			h.add_child(_small_btn(("BÁN DÙ +%s" if is_beach else "BÁN NHÀ +%s") % Game.fmt_short(d["buildCost"] * 0.5), Color("#b45309"), "SELL_HOUSE", i))
 		if lv == 0 and not t.get("mortgaged") and phase in ["AWAIT_ROLL", "ACTION", "LIQUIDATE"]:
 			h.add_child(_small_btn("THẾ CHẤP +%s" % Game.fmt_short(d["price"] * 0.5), Color("#7c3aed"), "MORTGAGE", i))
 		if t.get("mortgaged") and not liquidate_mode and phase in ["AWAIT_ROLL", "ACTION"]:
@@ -1234,7 +1260,7 @@ const RULES_TEXT := """• Bắt đầu với 15 triệu; người đi sau đư�
 • Giá thành phố tăng dần theo chiều đi (600k → 4tr). Qua XUẤT PHÁT nhận lương 1.5 triệu; dừng đúng Xuất Phát được xây miễn phí 1 cấp nhà.
 • Đáp thành phố trống: mua đất và CHỌN LOẠI NHÀ xây kèm. Chỉ xây được trên ô vừa dừng chân. Đủ 3 nhà, lần sau dừng lại được xây LANDMARK.
 • Đáp đất người khác: trả tiền thuê (ô có chủ hiện sẵn mức thuê), rồi được MUA LẠI với giá ×1.5 giá trị đất + nhà (trừ Landmark).
-• Đủ cụm màu: thuê ×2. BÃI BIỂN: càng nhiều bãi thuê càng cao.
+• Đủ cụm màu: thuê ×2. BÃI BIỂN: mua thì cắm cờ, trả thêm 1 triệu cắm ô dù để thuê ×2; càng nhiều bãi thuê càng cao.
 • SÂN VẬN ĐỘNG TRỐNG ĐỒNG: tổ chức lễ hội ×3; tổ chức lại cùng thành phố ×4 → ×6 → ×10 → ×20.
 • SÂN BAY QUỐC TẾ: lượt sau bay tới ô bất kỳ. THUẾ (1 ô): nộp 10% tổng tài sản.
 • CƠ HỘI (4 ô, mỗi góc 1 ô): rút thẻ Cơ Hội hoặc thẻ KHÍ TƯỢNG. Mỗi thẻ khí tượng một tác dụng: ngập lụt, kẹt xe, nắng nóng, sương mù, mưa thuận, triều cường, bão, mưa đá, sấm sét, gió mùa, trời quang.
@@ -1463,6 +1489,8 @@ func _show_tile_tip(i: int) -> void:
 		var lv := int(t.get("level", 0))
 		if kind == "PROPERTY":
 			tip_box.add_child(UIKit.label("🏠 " + String(Game.level_names[lv]), 13, C_INK, false))
+		elif kind == "BEACH":
+			tip_box.add_child(UIKit.label(("🏖 " if lv > 0 else "🚩 ") + _level_name(i, lv), 13, C_INK, false))
 		if t.get("mortgaged"):
 			tip_box.add_child(UIKit.label("⛔ Đang thế chấp — không thu thuê", 13, Color("#b91c1c"), false))
 		else:

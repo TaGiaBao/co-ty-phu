@@ -25,6 +25,7 @@ var board: Array = []
 var items: Dictionary = {}
 var level_names: Array = []
 var weather_names: Dictionary = {}
+var beach_level_names: Array = ["Cắm cờ", "Cắm ô dù"]
 var rules: Dictionary = {}
 var snap: Dictionary = {}
 var my_id := ""
@@ -66,6 +67,7 @@ func _on_message(type: String, data: Variant) -> void:
 				items[it["id"]] = it
 			level_names = data.get("levelNames", [])
 			weather_names = data.get("weatherNames", {})
+			beach_level_names = data.get("beachLevelNames", beach_level_names)
 			rules = data.get("rules", {})
 		"snapshot":
 			snap = data

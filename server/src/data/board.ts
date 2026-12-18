@@ -46,7 +46,8 @@ function p(index: number, name: string, group: string): TileDef {
 }
 
 function beach(index: number, name: string): TileDef {
-  return { index, kind: "BEACH", name, price: 2000 * K, rent: [300 * K] };
+  // cấp 1 (mua): cắm cờ; cấp 2: cắm ô dù, tiền thuê gấp đôi
+  return { index, kind: "BEACH", name, price: 2000 * K, rent: [300 * K, 600 * K], buildCost: 1000 * K };
 }
 
 // Mỗi góc bàn cờ có một ô Cơ Hội ngay gần đó (2, 12, 22, 32); cả bàn chỉ có một ô Thuế (38).
@@ -99,6 +100,16 @@ export const JAIL_INDEX = 10;
 export const MAX_HOUSE_LEVEL = 3;
 export const MAX_LEVEL = 4;
 export const LEVEL_NAMES = ["Đất trống", "Nhà cấp 4", "Nhà ống", "Chung cư mini", "Landmark"];
+/** Bãi biển: level 0 = cắm cờ (vừa mua), level 1 = cắm ô dù */
+export const BEACH_LEVEL_NAMES = ["Cắm cờ", "Cắm ô dù"];
+export const BEACH_MAX_LEVEL = 1;
+/** Cấp cao nhất của một ô (0 = không nâng cấp được) */
+export function maxLevelOf(def: TileDef) {
+  return def.kind === "PROPERTY" ? MAX_LEVEL : def.kind === "BEACH" ? BEACH_MAX_LEVEL : 0;
+}
+export function levelName(def: TileDef, level: number) {
+  return (def.kind === "BEACH" ? BEACH_LEVEL_NAMES : LEVEL_NAMES)[level];
+}
 export const TRAVEL_INDEX = 30;
 export const STADIUM_INDEX = 20;
 /** Các cạnh bàn cờ (độc quyền 1 hàng = sở hữu mọi ô mua được trên một cạnh) */

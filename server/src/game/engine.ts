@@ -1,6 +1,6 @@
 // Lõi luật chơi server-authoritative: FSM turnPhase + sổ tiền trong trận.
 // Không phụ thuộc mạng — Room chỉ gọi các hàm hành động và phát events/snapshot.
-import { BOARD, BOARD_SIZE, JAIL_INDEX, STADIUM_INDEX, LEVEL_NAMES, MAX_HOUSE_LEVEL, MAX_LEVEL, RULES, SIDES, TRAVEL_INDEX, groupTiles, investedValue, levelCost, type TileDef } from "../data/board.ts";
+import { BOARD, BOARD_SIZE, JAIL_INDEX, STADIUM_INDEX, LEVEL_NAMES, MAX_HOUSE_LEVEL, MAX_LEVEL, RULES, SIDES, TRAVEL_INDEX, groupTiles, investedValue, levelCost, levelName, maxLevelOf, type TileDef } from "../data/board.ts";
 import { CARDS, type CardDef } from "../data/cards.ts";
 import { ITEMS, ITEM_IDS, type ItemId } from "../data/items.ts";
 import { FLOODED_TILES, HARVEST_SALARY_MULTIPLIER, HEAT_BEACH_MULTIPLIER, TRAFFIC_TRANSPORT_MULTIPLIER, WEATHER_NAMES, type WeatherType } from "../data/weather.ts";
@@ -96,6 +96,7 @@ export class GameEngine {
   }
   /** Cấp cao nhất được xây tới trong lượt xây hiện tại */
   maxBuildLevel(offer: Offer) {
+    if (offer.tile >= 0 && BOARD[offer.tile].kind === "BEACH") return maxLevelOf(BOARD[offer.tile]);
     return offer.startLevel >= MAX_HOUSE_LEVEL ? MAX_LEVEL : MAX_HOUSE_LEVEL;
   }
   ownsGroup(playerId: string, group: string) {
@@ -443,7 +444,7 @@ export class GameEngine {
         }
         if (t.owner === p.id) {
           // Đáp lại đất mình: được xây thêm (Landmark nếu đã đủ 3 nhà)
-          if (d.kind === "PROPERTY" && !t.mortgaged && t.level < MAX_LEVEL) this.offer = { kind: "UPGRADE", tile: i, startLevel: t.level };
+          if (!t.mortgaged && t.level < maxLevelOf(d)) this.offer = { kind: "UPGRADE", tile: i, startLevel: t.level };
           return;
         }
         if (t.mortgaged) return;
@@ -502,6 +503,11 @@ export class GameEngine {
     }
   }
 
+  /** Tổng số cấp nhà của người chơi (không tính ô dù bãi biển) */
+  private houseLevels(id: string) {
+    return this.tiles.reduce((s, t, i) => s + (t.owner === id && BOARD[i].kind === "PROPERTY" ? t.level : 0), 0);
+  }
+
   /** Hệ số thời tiết áp lên tiền thuê của ô */
   weatherRentFactor(i: number): number {
     const kind = BOARD[i].kind;
@@ -525,7 +531,7 @@ export class GameEngine {
     }
     if (d.kind === "BEACH") {
       const count = BOARD.filter((b) => b.kind === "BEACH" && this.tiles[b.index].owner === owner).length;
-      return d.rent![0] * 2 ** (count - 1) * (t.festival > 0 ? t.festival : 1);
+      return d.rent![t.level] * 2 ** (count - 1) * (t.festival > 0 ? t.festival : 1);
     }
     if (d.kind === "TRANSPORT") {
       const count = BOARD.filter((b) => b.kind === "TRANSPORT" && this.tiles[b.index].owner === owner).length;
@@ -606,7 +612,7 @@ export class GameEngine {
         break;
       case "STORM":
         for (const o of this.activePlayers()) {
-          const houses = this.tiles.map((t, i) => ({ t, i })).filter(({ t }) => t.owner === o.id && t.level > 0 && t.level < MAX_LEVEL);
+          const houses = this.tiles.map((t, i) => ({ t, i })).filter(({ t, i }) => BOARD[i].kind === "PROPERTY" && t.owner === o.id && t.level > 0 && t.level < MAX_LEVEL);
           if (houses.length === 0) continue;
           const hit = houses[this.rng.int(0, houses.length)];
           hit.t.level--;
@@ -616,7 +622,7 @@ export class GameEngine {
         break;
       case "HAIL":
         for (const o of this.activePlayers()) {
-          const levels = this.tiles.reduce((s, t) => s + (t.owner === o.id ? t.level : 0), 0);
+          const levels = this.houseLevels(o.id);
           if (levels === 0) continue;
           // người không tới lượt thì không thể thanh lý → chỉ trả trong số tiền đang có
           const cost = o.id === p.id ? levels * e.amount : Math.min(levels * e.amount, Math.max(0, o.money));
@@ -642,7 +648,7 @@ export class GameEngine {
       case "COMPENSATION": {
         const built = this.tiles
           .map((t, i) => ({ t, i }))
-          .filter(({ t }) => t.owner === p.id && t.level > 0)
+          .filter(({ t, i }) => BOARD[i].kind === "PROPERTY" && t.owner === p.id && t.level > 0)
           .sort((a, b) => b.t.level - a.t.level || (BOARD[b.i].price ?? 0) - (BOARD[a.i].price ?? 0));
         if (built.length === 0) {
           this.log(p, "Không có nhà nào bị giải tỏa", "CARD");
@@ -691,7 +697,7 @@ export class GameEngine {
         break;
       }
       case "PAY_PER_LEVEL": {
-        const levels = this.tiles.reduce((s, t) => s + (t.owner === p.id ? t.level : 0), 0);
+        const levels = this.houseLevels(p.id);
         if (levels > 0) this.pay(p, levels * e.amount, null, card.title);
         break;
       }
@@ -699,7 +705,7 @@ export class GameEngine {
   }
 
   // ================= ACTION: mua / xây / thế chấp =================
-  buy(id: string, level = 0): ActionResult {
+  buy(id: string, level?: number): ActionResult {
     if (!this.isTurnOf(id)) return fail("Chưa tới lượt của bạn");
     if (this.phase !== "ACTION" || this.pendingBuy === null) return fail("Không có ô nào để mua");
     const p = this.current!;
@@ -709,12 +715,14 @@ export class GameEngine {
     p.money -= d.price!;
     this.tiles[i].owner = p.id;
     // Mua xong được xây nhà ngay trên ô này (tối đa 3 nhà)
-    this.offer = d.kind === "PROPERTY" ? { kind: "UPGRADE", tile: i, startLevel: 0 } : null;
+    this.offer = maxLevelOf(d) > 0 ? { kind: "UPGRADE", tile: i, startLevel: 0 } : null;
     p.mood = "HOORAY";
     this.log(p, `Đã mua ${d.name} giá ${this.fmt(d.price!)}`, "PROPERTY");
     this.checkMonopoly(p);
     // Mua kèm nhà ngay trong một lần (chọn loại nhà ở hộp thoại mua)
-    if (level > 0 && this.phase === "ACTION" && this.offer?.kind === "UPGRADE") this.buildTo(p, i, Math.min(level, MAX_HOUSE_LEVEL));
+    if (level && level > 0 && this.phase === "ACTION" && this.offer?.kind === "UPGRADE") this.buildTo(p, i, Math.min(level, MAX_HOUSE_LEVEL));
+    // bãi biển: đã chọn cờ hay ô dù ngay lúc mua thì không hỏi lại
+    if (level !== undefined && d.kind === "BEACH") this.offer = null;
     this.version++;
     return OK;
   }
@@ -776,7 +784,7 @@ export class GameEngine {
     t.festival = 0;
     owner.mood = "SAD";
     p.mood = "HOORAY";
-    this.offer = d.kind === "PROPERTY" && t.level < MAX_LEVEL ? { kind: "UPGRADE", tile: i, startLevel: t.level } : null;
+    this.offer = t.level < maxLevelOf(d) ? { kind: "UPGRADE", tile: i, startLevel: t.level } : null;
     this.log(p, `Mua lại ${d.name} của ${owner.name} giá ${this.fmt(cost)}`, "PROPERTY");
     this.toast(`${p.name} mua lại ${d.name} của ${owner.name}!`, "info");
     this.checkMonopoly(p);
@@ -821,11 +829,12 @@ export class GameEngine {
     const p = this.current!;
     const d = BOARD[tile];
     const t = this.tiles[tile];
-    if (d.kind !== "PROPERTY") return fail("Chỉ xây nhà trên đất");
+    if (maxLevelOf(d) === 0) return fail("Ô này không xây được");
     if (t.mortgaged) return fail("Ô đang thế chấp");
     // Kiểu ZingPlay: chỉ xây khi vừa đáp/mua ô đó, hoặc được xây miễn phí ở Xuất Phát
     const o = this.offer;
     const free = o?.kind === "FREE_UPGRADE";
+    if (free && d.kind !== "PROPERTY") return fail("Chỉ xây nhà miễn phí trên đất thành phố");
     if (!o || this.phase !== "ACTION" || (!free && (o.kind !== "UPGRADE" || o.tile !== tile))) return fail("Chỉ xây được trên ô vừa dừng chân");
     const cap = free ? MAX_HOUSE_LEVEL : this.maxBuildLevel(o);
     if (t.level >= cap) return fail(t.level >= MAX_LEVEL ? "Đã là Landmark" : t.level >= MAX_HOUSE_LEVEL ? "Đủ 3 nhà — lần sau dừng ở đây để xây Landmark" : "Đã đạt cấp tối đa");
@@ -835,7 +844,7 @@ export class GameEngine {
     t.level++;
     p.mood = "HOORAY";
     if (free || t.level >= cap) this.offer = null;
-    this.log(p, `${free ? "Xây miễn phí" : "Nâng cấp"} ${d.name} lên ${LEVEL_NAMES[t.level]}`, "PROPERTY");
+    this.log(p, `${free ? "Xây miễn phí" : "Nâng cấp"} ${d.name} lên ${levelName(d, t.level)}`, "PROPERTY");
     if (t.level === MAX_LEVEL) this.toast(`${p.name} xây LANDMARK tại ${d.name}!`, "good");
     this.version++;
     return OK;
@@ -847,11 +856,11 @@ export class GameEngine {
     const p = this.current!;
     const d = BOARD[tile];
     const t = this.tiles[tile];
-    if (t.level <= 0) return fail("Ô này chưa có nhà");
+    if (t.level <= 0) return fail("Ô này chưa có gì để bán");
     const refund = Math.floor(levelCost(d, t.level) * RULES.sellHouseRate);
     t.level--;
     p.money += refund;
-    this.log(p, `Bán bớt nhà ở ${d.name}, thu ${this.fmt(refund)}`, "PROPERTY");
+    this.log(p, `${d.kind === "BEACH" ? "Bán ô dù" : "Bán bớt nhà"} ở ${d.name}, thu ${this.fmt(refund)}`, "PROPERTY");
     this.afterLiquidation();
     this.version++;
     return OK;
@@ -1081,7 +1090,7 @@ export class GameEngine {
     if (o.kind === "TAKEOVER") return this.takeoverCost(o.tile);
     if (o.kind === "FREE_UPGRADE" || o.kind === "FESTIVAL_PICK" || o.tile < 0) return 0;
     const t = this.tiles[o.tile];
-    return t.level < MAX_LEVEL ? levelCost(BOARD[o.tile], t.level + 1) : 0;
+    return t.level < maxLevelOf(BOARD[o.tile]) ? levelCost(BOARD[o.tile], t.level + 1) : 0;
   }
 
   // ================= Snapshot gửi client =================

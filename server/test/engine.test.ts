@@ -648,3 +648,60 @@ describe("Bàn cờ & thẻ Khí Tượng", () => {
     expect(a.travelPending).toBe(true);
   });
 });
+
+describe("Bãi biển 2 cấp: cờ → ô dù", () => {
+  const land = (s: ReturnType<typeof setup>) => {
+    s.a.tileIndex = 0;
+    s.e.phase = "AWAIT_ROLL";
+    s.e.currentIdx = 0;
+    s.rng.push(3, 4); // → 7 (Biển Vũng Tàu)
+    s.e.roll(s.a.id);
+  };
+  const beach = BOARD[7];
+
+  it("mua kèm ô dù: trả thêm phí, tiền thuê gấp đôi", () => {
+    const s = setup();
+    land(s);
+    expect(s.e.buy(s.a.id, 1).ok).toBe(true);
+    expect(s.e.tiles[7].level).toBe(1);
+    expect(s.a.money).toBe(RULES.startMoney - beach.price! - beach.buildCost!);
+    expect(s.e.baseRent(7, 7)).toBe(beach.rent![0] * 2);
+    expect(s.e.offer).toBeNull();
+  });
+
+  it("chỉ cắm cờ: không hỏi lại; lần sau dừng ở đó thì được cắm ô dù, tối đa 2 cấp", () => {
+    const s = setup();
+    land(s);
+    s.e.buy(s.a.id, 0);
+    expect(s.e.tiles[7].level).toBe(0);
+    expect(s.e.offer).toBeNull();
+    land(s);
+    expect(s.e.offer).toMatchObject({ kind: "UPGRADE", tile: 7 });
+    expect(s.e.snapshot().offer).toMatchObject({ maxLevel: 1, cost: beach.buildCost });
+    expect(s.e.upgradeTo(s.a.id, 7, 2).ok).toBe(false);
+    expect(s.e.upgradeTo(s.a.id, 7, 1).ok).toBe(true);
+    land(s);
+    expect(s.e.offer).toBeNull();
+  });
+
+  it("xây miễn phí, bão, mưa đá không tính ô dù; bán được ô dù để trả nợ", () => {
+    const s = setup();
+    s.e.tiles[7].owner = s.a.id;
+    s.e.tiles[7].level = 1;
+    s.e.phase = "ACTION";
+    s.e.offer = { kind: "FREE_UPGRADE", tile: -1, startLevel: 0 };
+    s.e.tiles[17].owner = s.a.id;
+    expect(s.e.upgrade(s.a.id, 17).ok).toBe(false);
+    for (const card of ["BAO_TO", "MUA_DA"]) {
+      s.e.deck = [card];
+      s.e.phase = "AWAIT_ROLL";
+      s.a.tileIndex = 5;
+      s.rng.push(3, 4);
+      s.e.roll(s.a.id);
+    }
+    expect(s.e.tiles[7].level).toBe(1);
+    expect(s.a.money).toBe(RULES.startMoney);
+    expect(s.e.sellHouse(s.a.id, 7).ok).toBe(true);
+    expect(s.a.money).toBe(RULES.startMoney + beach.buildCost! * RULES.sellHouseRate);
+  });
+});

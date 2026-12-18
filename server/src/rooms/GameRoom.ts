@@ -1,7 +1,7 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import { Room, type Client } from "colyseus";
 import { StateView } from "@colyseus/schema";
-import { BOARD, LEVEL_NAMES, RULES } from "../data/board.ts";
+import { BEACH_LEVEL_NAMES, BOARD, LEVEL_NAMES, RULES } from "../data/board.ts";
 import { ITEMS } from "../data/items.ts";
 import { WEATHER_NAMES } from "../data/weather.ts";
 import { GameEngine } from "../game/engine.ts";
@@ -194,6 +194,7 @@ export class GameRoom extends Room<{ state: GameState; metadata: { code: string 
       tiles: BOARD,
       items: Object.values(ITEMS),
       levelNames: LEVEL_NAMES,
+      beachLevelNames: BEACH_LEVEL_NAMES,
       weatherNames: WEATHER_NAMES,
       rules: { bail: RULES.bail, goSalary: RULES.goSalary, startMoney: RULES.startMoney, takeoverRate: RULES.takeoverRate, landmarkCostMult: RULES.landmarkCostMult, seatBonus: RULES.seatBonus, maxRounds: RULES.maxRounds },
     });

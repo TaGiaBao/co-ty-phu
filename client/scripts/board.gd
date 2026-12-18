@@ -74,6 +74,7 @@ var objects: Node2D           # nhà, vật cản, quân cờ (sắp xếp theo 
 var tile_owner: Array[Polygon2D] = []
 var tile_shade: Array[Polygon2D] = []
 var tile_house: Array[Sprite2D] = []
+var tile_beach := {}              # tile -> BeachMark
 var tile_plate: Array = []        # biển tên từng ô (PanelContainer hoặc null)
 var festival_marks := {}  # tile -> Label "🎉 LỄ HỘI"
 var tile_extra: Array[Sprite2D] = []
@@ -156,7 +157,7 @@ func build(p_board: Array) -> void:
 	board = p_board
 	for c in get_children():
 		c.queue_free()
-	tile_owner.clear(); tile_shade.clear(); tile_house.clear(); tile_extra.clear(); festival_marks.clear(); tile_plate.clear()
+	tile_owner.clear(); tile_shade.clear(); tile_house.clear(); tile_extra.clear(); festival_marks.clear(); tile_plate.clear(); tile_beach.clear()
 	pawns.clear(); pawn_tile.clear(); _hold.clear(); _target_marks.clear(); _prev_level.clear(); _prev_owner.clear()
 	var f := FileAccess.open("res://assets/06_Board_V2/manifest.json", FileAccess.READ)
 	manifest = JSON.parse_string(f.get_as_text()) if f else {}
@@ -459,12 +460,69 @@ func _ref_sprite(tex_name: String, at: Vector2, sc: float, anchor := Vector2.INF
 func _beach_decor(i: int) -> void:
 	var palm := Palm.new()
 	# hình vươn lên trên màn hình → đặt gốc lệch về phía dưới ô để không lấn ô bên cạnh
-	# [dừa u, d, dù u, d] theo cạnh bàn
-	var at: Array = [[0.17, 0.4, 0.72, 0.43], [0.5, 0.59, 0.22, 0.45], [0.83, 0.56, 0.28, 0.43], [0.57, 0.33, 0.82, 0.41]][i / 10]
+	# [dừa u, d, chân cờ/dù u, d] theo cạnh bàn
+	var at: Array = [[0.17, 0.4, 0.42, 0.27], [0.5, 0.59, 0.24, 0.46], [0.83, 0.56, 0.58, 0.5], [0.55, 0.33, 0.94, 0.28]][i / 10]
 	palm.scale = Vector2.ONE * 0.62
 	palm.position = tile_point(i, at[0], at[1])
 	decor.add_child(palm)
-	_tile_icon("icon_du", tile_point(i, at[2], at[3]), 0.68)
+	# cờ / ô dù của chủ bãi (hiện khi có người mua)
+	var mark := BeachMark.new()
+	mark.position = tile_point(i, at[2], at[3])
+	mark.scale = Vector2.ONE * 0.78
+	mark.visible = false
+	objects.add_child(mark)  # cùng lớp nhà/quân cờ: không bị dải tên che
+	tile_beach[i] = mark
+
+
+## Dấu của chủ bãi biển, theo màu người chơi: cấp 1 cắm cờ, cấp 2 cắm ô dù
+class BeachMark extends Node2D:
+	var color := Color.RED
+	var level := 0
+
+	func setup(c: Color, lv: int) -> void:
+		color = c
+		level = lv
+		queue_redraw()
+
+	func _draw() -> void:
+		var ink := color.darkened(0.6)
+		draw_set_transform(Vector2(5, 1), 0.0, Vector2(1, 0.4))
+		draw_circle(Vector2.ZERO, 17.0 if level > 0 else 10.0, Color(0.35, 0.22, 0.05, 0.3))
+		draw_set_transform(Vector2.ZERO)
+		if level == 0:
+			draw_line(Vector2(0, 1), Vector2(0, -44), Color("#4a3a2a"), 5.0)
+			draw_line(Vector2(0, 0), Vector2(0, -43), Color("#f5f0e6"), 2.6)
+			var flag := PackedVector2Array([Vector2(1, -43), Vector2(11, -46), Vector2(20, -42), Vector2(30, -45), Vector2(30, -26), Vector2(20, -23), Vector2(11, -27), Vector2(1, -24)])
+			draw_colored_polygon(flag, color)
+			draw_colored_polygon(PackedVector2Array([Vector2(1, -29), Vector2(11, -32), Vector2(20, -28), Vector2(30, -31), Vector2(30, -26), Vector2(20, -23), Vector2(11, -27), Vector2(1, -24)]), color.darkened(0.18))
+			flag.append(flag[0])
+			draw_polyline(flag, ink, 2.0)
+			draw_circle(Vector2(0, -45), 3.0, Color("#ffd84a"))
+			return
+		# khăn trải trên cát
+		var towel := PackedVector2Array([Vector2(-12, 0), Vector2(0, -6), Vector2(14, 1), Vector2(2, 7)])
+		draw_colored_polygon(towel, color.lightened(0.55))
+		towel.append(towel[0])
+		draw_polyline(towel, ink, 1.4)
+		draw_line(Vector2(0, 0), Vector2(0, -40), Color("#4a3a2a"), 5.0)
+		draw_line(Vector2(0, -1), Vector2(0, -40), Color("#f5f0e6"), 2.6)
+		# tán dù: 6 múi xen kẽ màu chủ và trắng
+		var apex := Vector2(0, -50)
+		var rim := func(f: float) -> Vector2:
+			var a := PI * f
+			return Vector2(-cos(a) * 28.0, -25.0 + sin(a) * 6.0)
+		var dome := func(f: float, h: float) -> Vector2:
+			# điểm trên sống múi dù: từ vành lên chóp
+			return (rim.call(f) as Vector2).lerp(apex, h) + Vector2((f - 0.5) * 18.0 * sin(h * PI), -5.0 * sin(h * PI))
+		for k in 6:
+			var gore := PackedVector2Array()
+			for h in 7:
+				gore.append(dome.call(k / 6.0, h / 6.0))
+			for h in range(5, -1, -1):
+				gore.append(dome.call((k + 1) / 6.0, h / 6.0))
+			draw_colored_polygon(gore, color if k % 2 == 0 else Color.WHITE)
+			draw_polyline(gore, ink, 1.4)
+		draw_circle(apex, 3.0, ink)
 
 
 ## Cảnh bãi biển phủ kín mặt ô: biển xanh phía ngoài, bọt sóng, cát vàng phía trong
@@ -786,8 +844,14 @@ func apply_snapshot(snap: Dictionary, player_colors: Dictionary) -> void:
 			if fl:
 				fl.text = ("🎉×%d  " % int(t["festival"])) + fl.text
 		var lv := int(t.get("level", 0))
-		tile_house[i].visible = lv > 0
-		if lv > 0:
+		var is_beach := tile_beach.has(i)
+		if is_beach:
+			var mark: BeachMark = tile_beach[i]
+			mark.visible = tile_owner[i].visible
+			if mark.visible:
+				mark.setup(player_colors.get(oid, Color.WHITE), lv)
+		tile_house[i].visible = lv > 0 and not is_beach
+		if lv > 0 and not is_beach:
 			# Nhà tô theo màu chủ đất (biến thể tạo bằng tools/recolor_houses.py)
 			var base: String = HOUSE_TEX[mini(lv, 4)]
 			var owned_tex := UIKit.tex("res://assets/02_Dice_And_Board/owned/%s_%s.png" % [base, _owner_hex(oid)])
@@ -804,8 +868,10 @@ func apply_snapshot(snap: Dictionary, player_colors: Dictionary) -> void:
 		var owner_s: String = str(oid) if oid != null else ""
 		if not first:
 			if lv > int(_prev_level.get(i, 0)):
-				_pop_house(i, lv, player_colors.get(oid, Color.WHITE))
+				_pop_house(tile_beach.get(i, tile_house[i]), lv, player_colors.get(oid, Color.WHITE))
 			elif owner_s != "" and owner_s != _prev_owner.get(i, ""):
+				if is_beach:
+					_pop_house(tile_beach[i], 1, player_colors.get(oid, Color.WHITE))
 				FX.sparkle(decor, tile_point(i, 0.5, 0.55), player_colors.get(oid, Color.WHITE), 22)
 		_prev_level[i] = lv
 		_prev_owner[i] = owner_s
@@ -1123,9 +1189,9 @@ func _owner_hex(oid) -> String:
 
 
 # ================= Hiệu ứng =================
-func _pop_house(i: int, lv: int, color: Color) -> void:
-	var h := tile_house[i]
-	var target := h.scale
+func _pop_house(h: Node2D, lv: int, color: Color) -> void:
+	var target: Vector2 = h.get_meta("full_scale", h.scale) if h is BeachMark else h.scale
+	h.set_meta("full_scale", target)
 	h.scale = Vector2(target.x * 0.2, 0.05)
 	var tw := h.create_tween()
 	tw.tween_property(h, "scale", target * Vector2(1.0, 1.2), 0.22).set_ease(Tween.EASE_OUT)
