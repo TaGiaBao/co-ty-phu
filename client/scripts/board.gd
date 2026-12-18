@@ -912,22 +912,26 @@ func _make_pawn(id: String, p: Dictionary, idx: int) -> void:
 		pts.append(Vector2(cos(a * TAU / 14) * 22, sin(a * TAU / 14) * 10))
 	shadow.polygon = pts
 	pawn.add_child(shadow)
-	# Vòng sáng dưới chân người đang tới lượt
+	# Mũi tên trên đầu người đang tới lượt (không vẽ lên mặt ô: màu ô chỉ dành cho chủ đất)
 	var ring := Node2D.new()
 	ring.name = "Ring"
 	ring.visible = false
-	var rl := Line2D.new()
-	var rp := PackedVector2Array()
-	for a in 33:
-		rp.append(Vector2(cos(a * TAU / 32) * 34, sin(a * TAU / 32) * 16))
-	rl.points = rp
-	rl.width = 5
-	rl.default_color = Color(1, 1, 1, 0.95)
-	ring.add_child(rl)
+	ring.z_index = 5
+	var tri := PackedVector2Array([Vector2(-15, -PAWN_HEIGHT - 32), Vector2(15, -PAWN_HEIGHT - 32), Vector2(0, -PAWN_HEIGHT - 8)])
+	var fill := Polygon2D.new()
+	fill.polygon = tri
+	ring.add_child(fill)
+	var edge := Line2D.new()
+	edge.points = tri
+	edge.closed = true
+	edge.width = 4
+	edge.default_color = Color.BLACK
+	edge.joint_mode = Line2D.LINE_JOINT_ROUND
+	ring.add_child(edge)
 	pawn.add_child(ring)
 	var rtw := ring.create_tween().set_loops()
-	rtw.tween_property(ring, "scale", Vector2(1.18, 1.18), 0.5).set_trans(Tween.TRANS_SINE)
-	rtw.tween_property(ring, "scale", Vector2(1.0, 1.0), 0.5).set_trans(Tween.TRANS_SINE)
+	rtw.tween_property(ring, "position:y", -9.0, 0.45).set_trans(Tween.TRANS_SINE)
+	rtw.tween_property(ring, "position:y", 0.0, 0.45).set_trans(Tween.TRANS_SINE)
 	var spr := Sprite2D.new()
 	spr.name = "Sprite"
 	spr.texture = UIKit.tex(Game.CHARACTERS.get(p["character"], Game.CHARACTERS["ANH_NAM"])["tex"])
@@ -991,14 +995,6 @@ func _show_target(id: String, tile: int) -> void:
 	var m := Node2D.new()
 	m.position = stand_pos(tile)
 	m.z_index = 40
-	var ring := Line2D.new()
-	var pts := PackedVector2Array()
-	for a in 25:
-		pts.append(Vector2(cos(a * TAU / 24) * 46, sin(a * TAU / 24) * 22))
-	ring.points = pts
-	ring.width = 5
-	ring.default_color = color
-	m.add_child(ring)
 	var arrow := Polygon2D.new()
 	arrow.polygon = PackedVector2Array([Vector2(-16, -70), Vector2(16, -70), Vector2(0, -44)])
 	arrow.color = color
