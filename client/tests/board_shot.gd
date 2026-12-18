@@ -2,12 +2,15 @@
 extends Node
 
 var out := ""
+var board_only := false  # --boardonly: ẩn giao diện, chỉ chụp bàn cờ (độ phân giải gấp đôi)
 
 
 func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--boardshot="):
 			out = a.trim_prefix("--boardshot=")
+		if a == "--boardonly":
+			board_only = true
 	var d = JSON.parse_string(FileAccess.get_file_as_string("res://tests/board_fixture.json"))
 	Game.board = d["tiles"]
 	Game.rules = d["rules"]
@@ -38,7 +41,23 @@ func _ready() -> void:
 	Game.snap = snap
 	Game.snapshot_changed.emit(snap)
 	await get_tree().create_timer(1.6).timeout
+	if board_only:
+		var bv: Node = get_tree().root.find_children("*", "BoardView", true, false)[0]
+		_hide_except(get_tree().current_scene, bv)
+		get_window().size = Vector2i(2560, 1440)
+		await get_tree().create_timer(0.5).timeout
 	var img := get_viewport().get_texture().get_image()
 	img.save_png(out)
 	print("SHOT ", out)
 	get_tree().quit()
+
+
+## Ẩn mọi nhánh không chứa bàn cờ (thẻ người chơi, nút, dây điện, lá rơi...)
+func _hide_except(n: Node, keep: Node) -> void:
+	for c in n.get_children():
+		if c == keep:
+			continue
+		if c.is_ancestor_of(keep):
+			_hide_except(c, keep)
+		elif c is CanvasItem or c is CanvasLayer:
+			c.visible = false
