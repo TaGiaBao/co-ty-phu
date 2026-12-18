@@ -154,9 +154,10 @@ describe("Xây nhà & thanh lý", () => {
     expect(e.upgrade(a.id, 3).ok).toBe(true);
     expect(e.tiles[3].level).toBe(4);
     expect(a.money).toBe(RULES.startMoney - BOARD[3].buildCost! * RULES.landmarkCostMult);
-    expect(e.baseRent(3, 7)).toBe(BOARD[3].rent![4]);
+    expect(e.baseRent(3)).toBe(BOARD[3].rent![4]);
     e.tiles[1].owner = a.id;
-    expect(e.baseRent(3, 7)).toBe(BOARD[3].rent![4] * 2);
+    e.tiles[4].owner = a.id;
+    expect(e.baseRent(3)).toBe(BOARD[3].rent![4] * 2);
   });
 
   it("trả thuê xong được mua lại đất đối thủ giá ×2; Landmark không mua lại được", () => {
@@ -238,15 +239,14 @@ describe("Luật kiểu ZingPlay", () => {
     expect(beaches).toEqual([7, 17, 24, 33]);
     const { e, b } = setup();
     e.tiles[7].owner = b.id;
-    expect(e.baseRent(7, 7)).toBe(BOARD[7].rent![0]);
+    expect(e.baseRent(7)).toBe(BOARD[7].rent![0]);
     e.tiles[17].owner = b.id;
-    expect(e.baseRent(7, 7)).toBe(BOARD[7].rent![0] * 2);
+    expect(e.baseRent(7)).toBe(BOARD[7].rent![0] * 2);
   });
 
   it("Sân Vận Động Trống Đồng: lễ hội tăng dần ×3 → ×4 → ×6 trên cùng thành phố", () => {
     const { e, rng, a } = setup();
-    e.tiles[1].owner = a.id;
-    e.tiles[3].owner = a.id;
+    for (const i of [1, 3, 4]) e.tiles[i].owner = a.id;
     const go = () => {
       a.tileIndex = 17;
       e.phase = "AWAIT_ROLL";
@@ -269,7 +269,7 @@ describe("Luật kiểu ZingPlay", () => {
     e.festival(a.id, 3);
     expect(e.tiles[3].festival).toBe(3);
     expect(e.tiles[1].festival).toBe(0);
-    expect(e.baseRent(3, 7)).toBe(BOARD[3].rent![0] * 2 * 3); // đủ cụm HỒNG ×2, lễ hội ×3
+    expect(e.baseRent(3)).toBe(BOARD[3].rent![0] * 2 * 3); // đủ cụm HỒNG ×2, lễ hội ×3
   });
 
   it("chọn loại nhà: mua kèm nhà một lần, hoặc xây thẳng lên cấp chọn", () => {
@@ -322,7 +322,7 @@ describe("Luật kiểu ZingPlay", () => {
 
   it("Thắng độc quyền 3 cụm màu", () => {
     const { e, rng, a } = setup();
-    for (const i of [1, 6, 8, 9, 11, 13, 14]) e.tiles[i].owner = a.id;
+    for (const i of [1, 4, 6, 8, 9, 11, 13, 14]) e.tiles[i].owner = a.id;
     rng.push(1, 2); // → 3, mua nốt cụm HỒNG
     e.roll(a.id);
     e.buy(a.id);
@@ -562,6 +562,9 @@ describe("Bàn cờ & thẻ Khí Tượng", () => {
   it("một ô Thuế ở 38, mỗi góc một ô Cơ Hội", () => {
     expect(BOARD.filter((b) => b.kind === "TAX").map((b) => b.index)).toEqual([38]);
     expect(BOARD.filter((b) => b.kind === "CO_HOI").map((b) => b.index)).toEqual([2, 12, 22, 32]);
+    // ngoài bến xe/ga và bãi biển, ô mua được nào cũng xây nhà được; mỗi nhóm màu đúng 3 ô
+    expect(BOARD.filter((b) => b.price && !["TRANSPORT", "BEACH"].includes(b.kind)).every((b) => b.kind === "PROPERTY" && b.rent!.length === 5)).toBe(true);
+    for (const g of new Set(BOARD.flatMap((b) => b.group ?? []))) expect(BOARD.filter((b) => b.group === g).length).toBe(3);
     expect(BOARD.map((b) => b.index)).toEqual(BOARD.map((_, i) => i));
   });
 
@@ -683,7 +686,7 @@ describe("Bãi biển 2 cấp: cờ → ô dù", () => {
     expect(s.e.snapshot().offer).toMatchObject({ kind: "UPGRADE", tile: 7, maxLevel: 1, cost: beach.buildCost });
     expect(s.e.upgradeTo(s.a.id, 7, 2).ok).toBe(false);
     expect(s.e.upgradeTo(s.a.id, 7, 1).ok).toBe(true);
-    expect(s.e.baseRent(7, 7)).toBe(beach.rent![0] * 2);
+    expect(s.e.baseRent(7)).toBe(beach.rent![0] * 2);
     land(s);
     expect(s.e.offer).toBeNull();
   });

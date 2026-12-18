@@ -12,7 +12,7 @@ function reserve(e: GameEngine, id: string): number {
     const i = (p.tileIndex + s) % BOARD.length;
     const t = e.tiles[i];
     if (!t.owner || t.owner === id || t.mortgaged || e.player(t.owner)?.isBankrupt) continue;
-    worst = Math.max(worst, e.baseRent(i, 7));
+    worst = Math.max(worst, e.baseRent(i));
   }
   // xác suất trúng một ô cụ thể ~1/6 → giữ ~55% mức thuê xấu nhất, tối thiểu 700k
   return Math.min(8000 * K, Math.max(700 * K, worst * 0.55));

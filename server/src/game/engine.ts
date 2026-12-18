@@ -340,7 +340,7 @@ export class GameEngine {
     const { path, barrierTile } = this.moveForward(p, roll.steps, true);
     this.emit({ type: "dice_result", payload: { playerId: p.id, d1, d2, pathTiles: path, barrierTile, isFloodSlowed: roll.floodSlowed, viaXeOm: false } });
     this.log(p, `Tung ${d1}-${d2}${roll.floodSlowed ? ` (ngập lụt, chỉ đi ${roll.steps} ô)` : ""} → ${BOARD[p.tileIndex].name}`, "SYSTEM");
-    this.resolveTile(p, d1 + d2, 0);
+    this.resolveTile(p, 0);
     this.finishResolution();
     this.version++;
     return OK;
@@ -360,7 +360,7 @@ export class GameEngine {
     const { path } = this.moveForward(p, steps, true, false);
     this.emit({ type: "move", payload: { playerId: p.id, pathTiles: path, teleport: false } });
     this.log(p, `Bay tới ${BOARD[p.tileIndex].name}`, "SYSTEM");
-    this.resolveTile(p, 7, 0);
+    this.resolveTile(p, 0);
     this.finishResolution();
     this.version++;
     return OK;
@@ -377,7 +377,7 @@ export class GameEngine {
     const { path, barrierTile } = this.moveForward(p, steps, false);
     this.emit({ type: "dice_result", payload: { playerId: p.id, d1: 0, d2: 0, pathTiles: path, barrierTile, isFloodSlowed: false, viaXeOm: true } });
     this.log(p, `Gọi xe ôm tới ${BOARD[p.tileIndex].name}`, "ITEM");
-    this.resolveTile(p, 7, 0);
+    this.resolveTile(p, 0);
     this.finishResolution();
     this.version++;
     return OK;
@@ -432,15 +432,14 @@ export class GameEngine {
   }
 
   // ================= Xử lý ô (RESOLVING) =================
-  private resolveTile(p: PlayerModel, diceSum: number, depth: number) {
+  private resolveTile(p: PlayerModel, depth: number) {
     const i = p.tileIndex;
     const d = BOARD[i];
     const t = this.tiles[i];
     switch (d.kind) {
       case "PROPERTY":
       case "BEACH":
-      case "TRANSPORT":
-      case "UTILITY": {
+      case "TRANSPORT": {
         if (!t.owner) {
           this.offer = { kind: "BUY", tile: i, startLevel: 0 };
           return;
@@ -455,7 +454,7 @@ export class GameEngine {
         if (t.mortgaged) return;
         const owner = this.player(t.owner);
         if (!owner || owner.isBankrupt) return;
-        const base = this.baseRent(i, diceSum);
+        const base = this.baseRent(i);
         const fee = this.hooks.run("onCalculateFee", { player: p, tileIndex: i, fee: base }, this).fee;
         if (fee > 0) {
           this.pay(p, fee, owner.id, `Thuê ${d.name}`);
@@ -524,7 +523,7 @@ export class GameEngine {
     }
   }
 
-  baseRent(i: number, diceSum: number) {
+  baseRent(i: number) {
     const d = BOARD[i];
     const t = this.tiles[i];
     const owner = t.owner!;
@@ -538,12 +537,9 @@ export class GameEngine {
       const count = BOARD.filter((b) => b.kind === "BEACH" && this.tiles[b.index].owner === owner).length;
       return d.rent![t.level] * 2 ** (count - 1) * (t.festival > 0 ? t.festival : 1);
     }
-    if (d.kind === "TRANSPORT") {
-      const count = BOARD.filter((b) => b.kind === "TRANSPORT" && this.tiles[b.index].owner === owner).length;
-      return d.rent![0] * 2 ** (count - 1);
-    }
-    const both = BOARD.filter((b) => b.kind === "UTILITY").every((b) => this.tiles[b.index].owner === owner);
-    return diceSum * RULES.utilityMultiplier[both ? 1 : 0];
+    // bến xe / ga
+    const count = BOARD.filter((b) => b.kind === "TRANSPORT" && this.tiles[b.index].owner === owner).length;
+    return d.rent![0] * 2 ** (count - 1);
   }
 
   // ================= Thẻ bài (onCardExecute) =================
@@ -590,13 +586,13 @@ export class GameEngine {
         const steps = (e.tile - p.tileIndex + BOARD_SIZE) % BOARD_SIZE;
         const { path } = this.moveForward(p, steps, true);
         this.emit({ type: "move", payload: { playerId: p.id, pathTiles: path, teleport: false } });
-        if (depth < 2) this.resolveTile(p, 7, depth + 1);
+        if (depth < 2) this.resolveTile(p, depth + 1);
         break;
       }
       case "MOVE_BY": {
         const path = e.steps >= 0 ? this.moveForward(p, e.steps, true).path : this.moveBackward(p, -e.steps);
         this.emit({ type: "move", payload: { playerId: p.id, pathTiles: path, teleport: false } });
-        if (depth < 2) this.resolveTile(p, 7, depth + 1);
+        if (depth < 2) this.resolveTile(p, depth + 1);
         break;
       }
       case "EXTRA_TURN":
@@ -1123,7 +1119,7 @@ export class GameEngine {
         mood: p.mood, netWorth: this.netWorth(p), travelPending: p.travelPending, lap: p.lap,
       })),
       // rent: tiền thuê hiện tại (đã tính cụm màu, lễ hội, số bến/biển) để client hiện trên ô
-      tiles: this.tiles.map((t, i) => ({ ...t, rent: t.owner && !t.mortgaged ? this.baseRent(i, 7) * this.weatherRentFactor(i) : 0 })),
+      tiles: this.tiles.map((t, i) => ({ ...t, rent: t.owner && !t.mortgaged ? this.baseRent(i) * this.weatherRentFactor(i) : 0 })),
       logs: this.logs.slice(-20),
       // Cô lập bài ẩn: chỉ chủ sở hữu nhận danh sách vật phẩm của mình
       myItems: me ? [...me.items] : [],

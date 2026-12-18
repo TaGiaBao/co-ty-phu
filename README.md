@@ -43,7 +43,7 @@ cd D:\ctp\server; npm test; npm run typecheck
 `WAITING → TURN_START → AWAIT_ROLL → RESOLVING → ACTION ↔ LIQUIDATE → GAME_OVER`
 
 - Xúc xắc CSPRNG (`crypto.randomInt`), tung đôi được tung tiếp, 3 lần đôi vào tù; ra tù bằng tung đôi / nộp 500k / chìa khóa, sau 3 lượt tự nộp phạt.
-- Qua Xuất Phát nhận 2tr. Mua đất, thuê theo cấp: đất trống (×2 nếu đủ cụm) → nhà cấp 4 → nhà ống → chung cư mini. Bến xe/Ga/Sân bay, Điện/Nước, Thuế.
+- Qua Xuất Phát nhận 2tr. Mua đất, thuê theo cấp: đất trống (×2 nếu đủ cụm) → nhà cấp 4 → nhà ống → chung cư mini. Bến xe/Ga, Bãi biển, Thuế.
 - Thiếu tiền → **LIQUIDATE**: nợ được ghi lại, chủ nợ chỉ nhận tiền khi trả xong (không sinh tiền ảo); bán nhà / thế chấp; hết tài sản thì phá sản, tài sản về chủ nợ.
 - Thắng: còn 1 người, hoặc hết 40 vòng thì xếp theo tổng tài sản (`RULES.maxRounds`).
 - **Hook pipeline** (`hooks.ts`): `onBeforeRoll`, `onStepMove`, `onCalculateFee`, `onBeforePayFine`, `onBeforeJail`, `onTurnStart`.

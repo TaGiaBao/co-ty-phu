@@ -2,7 +2,7 @@
 // Sửa file này để đổi tên ô/giá; client nhận danh sách qua message "board".
 
 export type TileKind =
-  | "GO" | "PROPERTY" | "TRANSPORT" | "UTILITY" | "TAX"
+  | "GO" | "PROPERTY" | "TRANSPORT" | "TAX"
   | "CO_HOI" | "KHI_TUONG" | "JAIL" | "GO_TO_JAIL" | "FREE" | "TRAVEL" | "BEACH" | "STADIUM";
 
 export interface TileDef {
@@ -26,9 +26,9 @@ const K = 1000;
 
 /**
  * Giá thành phố tăng dần theo chiều kim đồng hồ (thứ tự 0 → 39), từ 600k tới 4tr.
- * Tiền thuê & phí xây suy ra từ thứ hạng k (0..21) để mọi ô sau luôn đắt hơn ô trước.
+ * Tiền thuê & phí xây suy ra từ thứ hạng k (0..23) để mọi ô sau luôn đắt hơn ô trước.
  */
-const CITY_COUNT = 22;
+const CITY_COUNT = 24;
 /** Hệ số tiền thuê toàn bàn (cân bằng tốc độ ván — xem tools/balance_sim.ts) */
 const RENT_SCALE = Number(process.env.CTP_RENT_SCALE ?? 1.3);
 let cityRank = 0;
@@ -57,7 +57,7 @@ export const BOARD: TileDef[] = [
   p(1, "Đường Nguyễn Huệ", "HONG"),
   { index: 2, kind: "CO_HOI", name: "Cơ Hội" },
   p(3, "Đường Đồng Khởi", "HONG"),
-  { index: 4, kind: "UTILITY", name: "Thủy Điện Trị An", price: 1500 * K },
+  p(4, "Đường Nguyễn Trãi", "HONG"),
   { index: 5, kind: "TRANSPORT", name: "Bến Xe Miền Đông", price: 2000 * K, rent: [250 * K] },
   p(6, "Đường Lê Lợi", "CAM"),
   beach(7, "Biển Vũng Tàu"),
@@ -79,9 +79,9 @@ export const BOARD: TileDef[] = [
   p(23, "Đường Nguyễn Du", "XANH_LA"),
   beach(24, "Biển Sầm Sơn"),
   { index: 25, kind: "TRANSPORT", name: "Bến Xe Mỹ Đình", price: 2000 * K, rent: [250 * K] },
-  p(26, "Phố Hàng Ngang", "XANH_DUONG"),
+  p(26, "Phố Hàng Ngang", "XANH_LA"),
   p(27, "Phố Hàng Đào", "XANH_DUONG"),
-  { index: 28, kind: "UTILITY", name: "Cấp Nước", price: 1500 * K },
+  p(28, "Phố Hàng Gai", "XANH_DUONG"),
   p(29, "Phố Hàng Bông", "XANH_DUONG"),
   { index: 30, kind: "TRAVEL", name: "Sân Bay Quốc Tế" },
   p(31, "Vịnh Hạ Long", "DO"),
@@ -125,8 +125,6 @@ export const RULES = {
   goSalary: Number(process.env.CTP_SALARY ?? 1_500) * K,
   bail: 500 * K,
   maxJailTurns: 3,
-  /** Tiền điện/nước = tổng xúc xắc × hệ số (×10 nếu sở hữu cả 2) */
-  utilityMultiplier: [40 * K, 100 * K],
   mortgageRate: 0.5,
   unmortgageRate: 0.55,
   sellHouseRate: 0.5,

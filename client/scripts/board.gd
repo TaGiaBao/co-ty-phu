@@ -43,9 +43,9 @@ const GROUP_COLOR := {
 	"HONG": Color("#ec5fa8"), "CAM": Color("#f7943a"), "NAU": Color("#9a5b34"), "TIM": Color("#9b59d0"),
 	"XANH_LA": Color("#2fb35a"), "XANH_DUONG": Color("#2f7fd9"), "DO": Color("#e2413f"), "VANG": Color("#f2c935"),
 }
-## Biểu tượng ô đặc biệt: 4 ô Cơ Hội gần 4 góc, 1 ô Thuế, bến xe/ga, bãi biển, điện nước
+## Biểu tượng ô đặc biệt: 4 ô Cơ Hội gần 4 góc, 1 ô Thuế, bến xe/ga, bãi biển
 const ICONS := {2: "icon_2", 12: "icon_17", 22: "icon_2", 32: "icon_17", 38: "money", 5: "icon_5", 15: "icon_15", 25: "icon_25",
-	7: "beach", 17: "beach", 24: "beach", 33: "beach", 4: "icon_12", 28: "icon_28"}
+	7: "beach", 17: "beach", 24: "beach", 33: "beach"}
 const HOUSE_TEX := ["", "house_lv1", "house_lv2", "house_lv3", "house_tower"]
 const SLOTS := [Vector2(-26, -6), Vector2(22, -10), Vector2(-6, 14), Vector2(30, 12)]
 const PAWN_HEIGHT := 104.0
@@ -249,7 +249,7 @@ func _build_tile(i: int) -> void:
 	shade.visible = false
 	decor.add_child(shade)
 	tile_shade.append(shade)
-	# Biểu tượng (chỉ ô đặc biệt / bến xe / biển / điện nước; ô thành phố để trống cho gọn, nhà mọc lên khi mua)
+	# Biểu tượng (chỉ ô đặc biệt / bến xe / biển; ô thành phố để trống cho gọn, nhà mọc lên khi mua)
 	var icon: String = ICONS.get(i, "")
 	if icon != "":
 		if icon == "beach":
@@ -294,9 +294,6 @@ func _build_tile(i: int) -> void:
 	extra.visible = false
 	objects.add_child(extra)
 	tile_extra.append(extra)
-	if def.get("kind", "") == "PROPERTY":
-		# đất đã mua mà chưa xây: cắm cờ màu chủ
-		_owner_mark(i, tile_h(i, 0.5, 0.36))
 
 
 ## Tên + giá in thẳng lên mặt ô, chữ chạy song song cạnh bàn (cùng một hướng đọc trên mỗi cạnh)
@@ -453,7 +450,7 @@ static func short_name(def: Dictionary) -> String:
 	elif n.begins_with("Phố ") and not n.begins_with("Phố Cổ"):
 		n = n.substr(4)
 	const SHORT := {"Biển Vũng Tàu": "Vũng Tàu", "Biển Mỹ Khê": "Mỹ Khê", "Biển Phú Quốc": "Phú Quốc", "Biển Sầm Sơn": "Sầm Sơn", "Bến Xe Miền Đông": "BX Miền Đông", "Bến Xe Mỹ Đình": "BX Mỹ Đình", "Nhà Thờ Đức Bà": "Nhà Thờ Đức Bà",
-		"Thủy Điện Trị An": "Trị An", "Phố Cổ Hội An": "Hội An"}
+		"Phố Cổ Hội An": "Hội An"}
 	n = SHORT.get(n, n)
 	return n.to_upper()
 
@@ -503,7 +500,7 @@ func _owner_mark(i: int, at: Vector2) -> void:
 	tile_mark[i] = mark
 
 
-## Dấu của chủ đất theo màu người chơi: cờ (đất chưa xây, bãi biển cấp 1) hoặc ô dù (bãi biển cấp 2)
+## Dấu của chủ đất theo màu người chơi: cờ (bãi biển cấp 1) hoặc ô dù (bãi biển cấp 2)
 class OwnerMark extends Node2D:
 	var color := Color.RED
 	var level := 0
@@ -725,10 +722,8 @@ func _draw() -> void:
 		elif def.has("price"):
 			draw_colored_polygon(_band(i, 1.0 - H_EDGE, H_NAME), Color.WHITE)
 		draw_colored_polygon(_band(i, H_NAME, H_PRICE), Color.WHITE if def.has("price") else STRIP_BG)
-		draw_line(tile_h(i, 0.046, H_NAME), tile_h(i, 0.954, H_NAME), Color("#3f4a45"), 2.6)
-		# vạch ngăn tên / giá mang màu nhóm đất để vẫn nhận ra các ô cùng cụm
-		var gc: Color = GROUP_COLOR.get(def.get("group", ""), Color("#3f4a45"))
-		draw_line(tile_h(i, 0.046, H_PRICE), tile_h(i, 0.954, H_PRICE), gc, 6.0 if def.has("group") else 2.6)
+		for h in [H_NAME, H_PRICE]:  # vạch chia ô
+			draw_line(tile_h(i, 0.046, h), tile_h(i, 0.954, h), Color.BLACK, 3.4)
 
 	# Bóng đổ từ vành ô xuống khu trung tâm → tách lớp rõ ràng
 	var ic := [P(C, C), P(N - C, C), P(N - C, N - C), P(C, N - C)]
@@ -833,7 +828,8 @@ func apply_snapshot(snap: Dictionary, player_colors: Dictionary) -> void:
 				# ô có chủ: dải giá đổi sang màu chủ đất, ghi tiền thuê
 				var rent := float(t.get("rent", 0))
 				var fest := int(t.get("festival", 0))
-				var rtxt := ("THUÊ " + Game.fmt_short(rent).to_upper()) if rent > 0 else ("THẾ CHẤP" if t.get("mortgaged", false) else "MIỄN THUÊ")
+				# chỉ ghi số tiền phải trả khi dừng ở ô (không ghi chữ "thuê")
+				var rtxt := Game.fmt_short(rent).to_upper() if rent > 0 else ("THẾ CHẤP" if t.get("mortgaged", false) else "MIỄN PHÍ")
 				_set_price(plate, ("🎉×%d " % fest if fest > 0 else "") + rtxt, player_colors.get(oid, Color.WHITE))
 			else:
 				_set_price(plate, plate.get_meta("text"), plate.get_meta("base_color"))
@@ -841,7 +837,7 @@ func apply_snapshot(snap: Dictionary, player_colors: Dictionary) -> void:
 		var is_beach := str(board[i].get("kind", "")) == "BEACH"
 		if tile_mark.has(i):
 			var mark: OwnerMark = tile_mark[i]
-			mark.visible = tile_owner[i].visible and (is_beach or lv == 0)
+			mark.visible = tile_owner[i].visible
 			if mark.visible:
 				mark.setup(player_colors.get(oid, Color.WHITE), lv)
 		tile_house[i].visible = lv > 0 and not is_beach

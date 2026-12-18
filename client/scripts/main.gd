@@ -787,8 +787,6 @@ func _property_card(i: int, parent: Control) -> void:
 			parent.add_child(_ink("▶ Đang: " + _level_name(i, int(t.get("level", 0))), 14, Color("#0369a1"), true))
 	elif kind == "TRANSPORT":
 		parent.add_child(_ink("Thuê: 250k / 500k / 1tr theo số bến xe, ga cùng chủ (có đủ 3 là thắng độc quyền).\nKẹt xe giờ cao điểm: phí ×2.", 14, C_INK, true))
-	elif kind == "UTILITY":
-		parent.add_child(_ink("Thuê: tổng xúc xắc × 40k (× 100k nếu sở hữu cả Điện Lực và Cấp Nước).", 14, C_INK, true))
 	elif kind == "TAX":
 		if d.has("taxRate"):
 			parent.add_child(_ink("Nộp %d%% tổng tài sản (tối thiểu %s)" % [int(d["taxRate"] * 100), Game.fmt_short(d["tax"])], 16, Color("#b91c1c"), true))
@@ -940,7 +938,7 @@ func _house_picker(v: VBoxContainer, i: int, from_level: int, max_level: int, ba
 			img.texture = tex if tex else UIKit.tex("res://assets/02_Dice_And_Board/%s.png" % base)
 			bv.add_child(img)
 		else:
-			var flag := UIKit.label("🚩", 46, Color.WHITE, false)
+			var flag := UIKit.label("🌱", 46, Color.WHITE, false)
 			flag.custom_minimum_size = Vector2(0, 66)
 			flag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			flag.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
