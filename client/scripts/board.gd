@@ -336,7 +336,6 @@ func _tile_label(i: int, def: Dictionary) -> void:
 	var depth_len := C * su.length()
 	var width_len := (W - 2.0 * GAP) * su.length()
 	var kind: String = def.get("kind", "")
-	var gcol: Color = GROUP_COLOR.get(def.get("group", ""), BEACH_COLOR if kind == "BEACH" else Color("#5b7a6e"))
 
 	# --- Tên ô
 	var name_h := depth_len * (H_PRICE - H_NAME)
@@ -346,7 +345,7 @@ func _tile_label(i: int, def: Dictionary) -> void:
 	_holder(i, (H_NAME + H_PRICE) * 0.5, x_axis, y_axis).add_child(nl)
 
 	# --- Dải giá (PanelContainer: đổi màu theo chủ đất ở apply_snapshot)
-	var price_col: Color = {"CO_HOI": Color("#f59e0b"), "TAX": Color("#dc2626"), "BEACH": BEACH_COLOR}.get(kind, gcol)
+	var price_col: Color = {"CO_HOI": Color("#f59e0b"), "TAX": Color("#dc2626")}.get(kind, Color.WHITE)  # ô mua được: trắng tới khi có chủ
 	var plate := PanelContainer.new()
 	var ps := StyleBoxFlat.new()
 	ps.bg_color = price_col
@@ -354,12 +353,12 @@ func _tile_label(i: int, def: Dictionary) -> void:
 	ps.anti_aliasing = true
 	plate.add_theme_stylebox_override("panel", ps)
 	plate.set_meta("base_color", price_col)
-	var pbox := Vector2(width_len, depth_len * (H_EDGE - H_PRICE))
+	var pbox := Vector2(width_len, depth_len * (H_EDGE - H_PRICE) - 4.0)
 	plate.custom_minimum_size = pbox
 	plate.size = pbox
 	plate.position = -pbox * 0.5
 	plate.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-	var ph := _holder(i, (H_PRICE + H_EDGE) * 0.5, x_axis, y_axis)
+	var ph := _holder(i, (H_PRICE + H_EDGE) * 0.5 + 0.011, x_axis, y_axis)
 	ph.add_child(plate)
 	tile_plate.append(plate)
 	var txt := ""
@@ -744,11 +743,14 @@ func _draw() -> void:
 		# khoảng trống xây nhà (phớt màu nhóm đất) / tên / giá, ngăn nhau bằng vạch đậm
 		if kind == "BEACH":
 			_draw_beach(i)
-		elif kind == "PROPERTY":
-			draw_colored_polygon(_band(i, 1.0 - H_EDGE, H_NAME), (GROUP_COLOR.get(def.get("group", ""), Color.WHITE) as Color).lerp(Color.WHITE, 0.72))
-		draw_colored_polygon(_band(i, H_NAME, H_PRICE), STRIP_BG)
-		for h in [H_NAME, H_PRICE]:
-			draw_line(tile_h(i, 0.046, h), tile_h(i, 0.954, h), Color("#3f4a45"), 2.6)
+		elif def.has("price"):
+			draw_colored_polygon(_band(i, 1.0 - H_EDGE, H_NAME), Color.WHITE)
+		draw_colored_polygon(_band(i, H_NAME, H_PRICE), Color.WHITE if def.has("price") else STRIP_BG)
+		draw_line(tile_h(i, 0.046, H_NAME), tile_h(i, 0.954, H_NAME), Color("#3f4a45"), 2.6)
+		# vạch ngăn tên / giá mang màu nhóm đất để vẫn nhận ra các ô cùng cụm
+		var gc: Color = GROUP_COLOR.get(def.get("group", ""), Color("#3f4a45"))
+		draw_line(tile_h(i, 0.046, H_PRICE), tile_h(i, 0.954, H_PRICE), gc, 6.0 if def.has("group") else 2.6)
+
 	# Bóng đổ từ vành ô xuống khu trung tâm → tách lớp rõ ràng
 	var ic := [P(C, C), P(N - C, C), P(N - C, N - C), P(C, N - C)]
 	var ctr := P(N * 0.5, N * 0.5)
@@ -844,7 +846,7 @@ func apply_snapshot(snap: Dictionary, player_colors: Dictionary) -> void:
 		var oid = t.get("owner")
 		tile_owner[i].visible = oid != null and oid != ""
 		if tile_owner[i].visible:
-			tile_owner[i].color = Color(player_colors.get(oid, Color.WHITE), 0.1 if str(board[i].get("kind", "")) == "BEACH" else 0.3)
+			tile_owner[i].color = Color(player_colors.get(oid, Color.WHITE), 0.1 if str(board[i].get("kind", "")) == "BEACH" else 0.38)
 		tile_shade[i].visible = t.get("mortgaged", false)
 		var plate = tile_plate[i] if i < tile_plate.size() else null
 		if plate != null and is_instance_valid(plate):
