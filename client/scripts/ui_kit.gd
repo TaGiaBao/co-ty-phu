@@ -68,6 +68,7 @@ static func label(text: String, size := 16, color := C_TEXT, outline := true) ->
 	return l
 
 
+static var _engine_font: Font
 static var _bold: Font
 static var _body: Font
 static var _black: Font
@@ -76,48 +77,57 @@ static var _sign: Font
 static var _emo: Font
 
 
+## Phông đóng gói kèm game (tools/build_fonts.py): trình duyệt không có phông hệ thống của Windows
+const FONT_DIR := "res://assets/08_Fonts/"
+
+
 static func _emoji() -> Font:
 	if _emo == null:
-		var f := SystemFont.new()
-		f.font_names = PackedStringArray(["Segoe UI Emoji", "Noto Color Emoji", "Apple Color Emoji"])
+		var f: FontFile = load(FONT_DIR + "emoji_subset.ttf").duplicate()
+		f.fallbacks = [load(FONT_DIR + "symbols.ttf")]
 		_emo = f
 	return _emo
+
+
 static var _chalk: Font
 
 
-## Phông biển hiệu: Bahnschrift đậm, hẹp ngang (đủ dấu tiếng Việt); máy không có thì lùi về Segoe UI Black
+static func _barlow(embolden: float) -> Font:
+	var fv := FontVariation.new()
+	fv.base_font = load(FONT_DIR + "BarlowCondensed-Bold.ttf")
+	fv.variation_embolden = embolden
+	fv.fallbacks = [_emoji(), body_font()]
+	return fv
+
+
+## Phông biển hiệu: Barlow Condensed đậm, hẹp ngang (đủ dấu tiếng Việt), giống nhau trên mọi máy và trên web
 static func sign_font() -> Font:
 	if _sign == null:
-		var base := SystemFont.new()
-		base.font_names = PackedStringArray(["Bahnschrift"])
-		base.antialiasing = TextServer.FONT_ANTIALIASING_GRAY
-		base.allow_system_fallback = true
-		base.fallbacks = [_emoji(), black_font()]
-		var fv := FontVariation.new()
-		fv.base_font = base
-		var ts := TextServerManager.get_primary_interface()
-		fv.variation_opentype = {ts.name_to_tag("wght"): 700, ts.name_to_tag("wdth"): 78}
-		_sign = fv
+		_sign = _barlow(0.0)
 	return _sign
 
 
-## Phông viết phấn trên bảng tin (Bahnschrift mảnh)
+## Phông viết phấn trên bảng tin (nét mảnh hơn)
 static func chalk_font() -> Font:
 	if _chalk == null:
-		var base := SystemFont.new()
-		base.font_names = PackedStringArray(["Bahnschrift"])
-		base.antialiasing = TextServer.FONT_ANTIALIASING_GRAY
-		base.allow_system_fallback = true
-		base.fallbacks = [_emoji(), body_font()]
-		var fv := FontVariation.new()
-		fv.base_font = base
-		var ts := TextServerManager.get_primary_interface()
-		fv.variation_opentype = {ts.name_to_tag("wght"): 400, ts.name_to_tag("wdth"): 90}
-		_chalk = fv
+		_chalk = _barlow(-0.3)
 	return _chalk
 
 
 static func _sys(weight: int) -> Font:
+	if _engine_font == null:
+		_engine_font = ThemeDB.fallback_font  # phông có sẵn của Godot (lấy trước khi game.gd thay phông mặc định)
+		# nút và nhãn không đặt phông riêng dùng thẳng phông của Godot → gắn biểu tượng vào luôn
+		for df: Font in [_engine_font, ThemeDB.get_default_theme().default_font]:
+			if df != null:
+				df.fallbacks = [_emoji()]
+	if OS.has_feature("web"):
+		# trình duyệt không cho dùng phông hệ thống và SystemFont bỏ qua fallbacks → dùng phông của Godot + biểu tượng đóng gói
+		var fv := FontVariation.new()
+		fv.base_font = _engine_font
+		fv.variation_embolden = {700: 0.25, 900: 0.5}.get(weight, 0.0)
+		fv.fallbacks = [_emoji()]
+		return fv
 	var f := SystemFont.new()
 	f.font_names = PackedStringArray(["Segoe UI", "Arial", "Noto Sans"])
 	f.font_weight = weight
@@ -125,6 +135,7 @@ static func _sys(weight: int) -> Font:
 	f.hinting = TextServer.HINTING_LIGHT
 	f.subpixel_positioning = TextServer.SUBPIXEL_POSITIONING_AUTO
 	f.allow_system_fallback = true
+	f.fallbacks = [_emoji()]
 	return f
 
 
