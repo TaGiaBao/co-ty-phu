@@ -2,6 +2,7 @@
 extends Node
 
 var out := ""
+var weather := "NONE"  # --weather=SUONG_MU: xem thử lớp phủ thời tiết
 var board_only := false  # --boardonly: ẩn giao diện, chỉ chụp bàn cờ (độ phân giải gấp đôi)
 
 
@@ -9,6 +10,8 @@ func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--boardshot="):
 			out = a.trim_prefix("--boardshot=")
+		if a.begins_with("--weather="):
+			weather = a.trim_prefix("--weather=")
 		if a == "--boardonly":
 			board_only = true
 	var d = JSON.parse_string(FileAccess.get_file_as_string("res://tests/board_fixture.json"))
@@ -26,7 +29,7 @@ func _ready() -> void:
 		players.append({"id": "p%d" % k, "name": ["Tèo Grab", "Cô Tư", "Bác Ba", "Chú Bảy"][k], "character": chars[k], "color": cols[k],
 			"money": 9000000 - k * 1500000, "tileIndex": pos[k], "isBot": k > 0, "connected": true, "itemCount": 1})
 	var tiles := []
-	var owners := {1: [0, 2], 3: [0, 1], 6: [1, 3], 9: [2, 4], 13: [3, 1], 16: [0, 0], 21: [1, 2], 26: [2, 3], 29: [3, 4], 32: [0, 1], 35: [1, 0], 39: [2, 4], 7: [3, 0], 5: [0, 0]}
+	var owners := {1: [0, 2], 3: [0, 1], 6: [1, 3], 9: [2, 4], 13: [3, 1], 16: [0, 0], 21: [1, 2], 26: [2, 3], 29: [3, 4], 34: [0, 1], 36: [1, 0], 39: [2, 4], 7: [3, 0], 5: [0, 0]}
 	for i in 40:
 		var t := {"index": i, "level": 0, "mortgaged": false, "festival": 0}
 		if owners.has(i):
@@ -36,7 +39,7 @@ func _ready() -> void:
 		tiles.append(t)
 	tiles[26]["festival"] = 3
 	var snap := {"phase": "AWAIT_ROLL", "currentTurn": "p0", "players": players, "tiles": tiles, "round": 4, "maxRounds": 30,
-		"weather": {"type": "NONE"}, "roomCode": "SHOT", "logs": [], "myItems": []}
+		"weather": {"type": weather, "rounds": 2}, "roomCode": "SHOT", "logs": [], "myItems": []}
 	Game.my_id = "p0"
 	Game.snap = snap
 	Game.snapshot_changed.emit(snap)

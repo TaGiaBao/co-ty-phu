@@ -80,7 +80,7 @@ export interface LogEntry {
 /** Sự kiện phát cho mọi client (diễn hoạt phía Godot) */
 export type GameEvent =
   | { type: "dice_result"; payload: { playerId: string; d1: number; d2: number; pathTiles: number[]; barrierTile: number; isFloodSlowed: boolean; viaXeOm: boolean } }
-  | { type: "card_drawn"; payload: { playerId: string; deckType: DeckType; cardId: string; title: string; memeText: string; art: string; moneyDelta: number } }
+  | { type: "card_drawn"; payload: { playerId: string; deckType: DeckType; cardId: string; title: string; memeText: string; desc: string; art: string; moneyDelta: number } }
   | { type: "move"; payload: { playerId: string; pathTiles: number[]; teleport: boolean } }
   | { type: "toast"; payload: { text: string; kind: "info" | "good" | "bad" } }
   | { type: "game_over"; payload: { winnerId: string | null; ranking: string[]; reason: WinReason } };

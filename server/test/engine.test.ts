@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { GameEngine } from "../src/game/engine.ts";
 import { botStep } from "../src/game/bot.ts";
 import { cryptoRng } from "../src/game/rng.ts";
+import { CARDS } from "../src/data/cards.ts";
 import { BOARD, RULES } from "../src/data/board.ts";
 import type { Rng } from "../src/game/types.ts";
 
@@ -193,10 +194,10 @@ describe("Xây nhà & thanh lý", () => {
     expect(a.items).toEqual([]);
   });
 
-  it("Thuế thu nhập = 10% tổng tài sản", () => {
+  it("Thuế = 10% tổng tài sản", () => {
     const { e, rng, a } = setup();
-    a.tileIndex = 1;
-    rng.push(1, 2); // → 4
+    a.tileIndex = 35;
+    rng.push(1, 2); // → 38
     e.roll(a.id);
     expect(a.money).toBe(RULES.startMoney - RULES.startMoney * 0.1);
   });
@@ -212,7 +213,7 @@ describe("Luật kiểu ZingPlay", () => {
 
   it("độc quyền du lịch biển: sở hữu cả 3 bãi biển", () => {
     const { e, rng, a } = setup();
-    e.tiles[22].owner = a.id;
+    e.tiles[17].owner = a.id;
     e.tiles[33].owner = a.id;
     a.tileIndex = 4;
     rng.push(1, 2); // → 7 (Biển Vũng Tàu)
@@ -229,11 +230,11 @@ describe("Luật kiểu ZingPlay", () => {
   it("không còn ô Khí Tượng; 3 ô biển thuê tăng theo số ô biển sở hữu", () => {
     expect(BOARD.some((b) => b.kind === "KHI_TUONG")).toBe(false);
     const beaches = BOARD.filter((b) => b.kind === "BEACH").map((b) => b.index);
-    expect(beaches).toEqual([7, 22, 33]);
+    expect(beaches).toEqual([7, 17, 33]);
     const { e, b } = setup();
     e.tiles[7].owner = b.id;
     expect(e.baseRent(7, 7)).toBe(BOARD[7].rent![0]);
-    e.tiles[22].owner = b.id;
+    e.tiles[17].owner = b.id;
     expect(e.baseRent(7, 7)).toBe(BOARD[7].rent![0] * 2);
   });
 
@@ -321,7 +322,7 @@ describe("Luật kiểu ZingPlay", () => {
 
   it("Thắng độc quyền trọn một hàng / 4 bến bãi", () => {
     const { e, rng, a } = setup();
-    for (const i of [1, 5, 6, 7, 8, 9]) e.tiles[i].owner = a.id;
+    for (const i of [1, 4, 5, 6, 7, 8, 9]) e.tiles[i].owner = a.id;
     rng.push(1, 2);
     e.roll(a.id);
     e.buy(a.id);
@@ -441,9 +442,9 @@ describe("Hook: vật phẩm & thời tiết", () => {
 
   it("Thẻ Gặp CSGT: không mũ → vào tù; có Trà đá → giảm nửa phạt", () => {
     const { e, rng, a } = setup();
-    e.decks.CO_HOI = ["GAP_CSGT"];
-    a.tileIndex = 10;
-    rng.push(3, 4); // 10 → 17 (Cơ Hội)
+    e.deck = ["GAP_CSGT"];
+    a.tileIndex = 5;
+    rng.push(3, 4); // 5 → 12 (Cơ Hội)
     e.roll(a.id);
     expect(a.inJail).toBe(true);
     const ev = e.drainEvents();
@@ -451,9 +452,9 @@ describe("Hook: vật phẩm & thời tiết", () => {
     expect(ev.find((x) => x.type === "card_drawn")!.payload).toMatchObject({ cardId: "GAP_CSGT" });
 
     const s = setup();
-    s.e.decks.CO_HOI = ["GAP_CSGT"];
+    s.e.deck = ["GAP_CSGT"];
     s.a.items = ["TRA_DA"];
-    s.a.tileIndex = 10;
+    s.a.tileIndex = 5;
     s.rng.push(3, 4);
     s.e.roll(s.a.id);
     expect(s.a.inJail).toBe(false);
@@ -462,10 +463,10 @@ describe("Hook: vật phẩm & thời tiết", () => {
 
   it("Thẻ Giải tỏa đền bù: nhận gấp đôi giá đất, nhà về cấp 0", () => {
     const { e, rng, a } = setup();
-    e.decks.CO_HOI = ["GIAI_TOA"];
+    e.deck = ["GIAI_TOA"];
     e.tiles[39].owner = a.id;
     e.tiles[39].level = 2;
-    a.tileIndex = 10;
+    a.tileIndex = 5;
     rng.push(3, 4);
     e.roll(a.id);
     expect(e.tiles[39].level).toBe(0);
@@ -483,8 +484,8 @@ describe("Hook: vật phẩm & thời tiết", () => {
 
   it("Thẻ Bún chả cho đi tiếp", () => {
     const { e, rng, a } = setup();
-    e.decks.CO_HOI = ["BUN_CHA"];
-    a.tileIndex = 10;
+    e.deck = ["BUN_CHA"];
+    a.tileIndex = 5;
     rng.push(3, 4);
     e.roll(a.id);
     e.endTurn(a.id);
@@ -532,5 +533,118 @@ describe("Màu người chơi", () => {
     expect(e.setColor("b", "#3b82f6").ok).toBe(false);
     expect(e.setColor("b", "#8b5cf6").ok).toBe(true);
     expect(e.setColor("b", "#000000").ok).toBe(false);
+  });
+});
+
+describe("Bàn cờ & thẻ Khí Tượng", () => {
+  /** p0 đi từ ô 5 tới ô Cơ Hội 12 và rút thẻ chỉ định */
+  const draw = (cardId: string, prep?: (s: ReturnType<typeof setup>) => void) => {
+    const s = setup();
+    s.e.deck = [cardId];
+    s.a.tileIndex = 5;
+    prep?.(s);
+    s.rng.push(3, 4);
+    s.e.roll(s.a.id);
+    return s;
+  };
+
+  it("một ô Thuế ở 38, mỗi góc một ô Cơ Hội", () => {
+    expect(BOARD.filter((b) => b.kind === "TAX").map((b) => b.index)).toEqual([38]);
+    expect(BOARD.filter((b) => b.kind === "CO_HOI").map((b) => b.index)).toEqual([2, 12, 22, 32]);
+    expect(BOARD.map((b) => b.index)).toEqual(BOARD.map((_, i) => i));
+  });
+
+  it("chồng thẻ ô Cơ Hội có cả thẻ Khí Tượng; tác dụng thẻ Khí Tượng không trùng nhau", () => {
+    const { e } = setup();
+    expect(e.deck.length).toBe(CARDS.length);
+    const fx = CARDS.filter((c) => c.deck === "KHI_TUONG").map((c) => (c.effect.type === "WEATHER" ? c.effect.weather : c.effect.type));
+    expect(fx.length).toBe(11);
+    expect(new Set(fx).size).toBe(fx.length);
+    expect(CARDS.every((c) => c.desc.length > 0)).toBe(true);
+  });
+
+  it("thẻ Khí Tượng báo đúng loại và tác dụng cho client", () => {
+    const { e } = draw("NANG_NONG");
+    expect(e.drainEvents().find((x) => x.type === "card_drawn")!.payload).toMatchObject({ deckType: "KHI_TUONG", cardId: "NANG_NONG", desc: expect.any(String) });
+    expect(e.weather).toEqual({ type: "NANG_NONG", rounds: 3 });
+  });
+
+  it("Nắng nóng: thuê bãi biển ×3", () => {
+    const { e, rng, a, b } = setup();
+    e.tiles[7].owner = b.id;
+    e.weather = { type: "NANG_NONG", rounds: 3 };
+    rng.push(3, 4);
+    e.roll(a.id);
+    expect(a.money).toBe(RULES.startMoney - BOARD[7].rent![0] * 3);
+    expect(e.snapshot().tiles[7].rent).toBe(BOARD[7].rent![0] * 3);
+  });
+
+  it("Sương mù: không được mua lại đất", () => {
+    const { e, rng, a, b } = setup();
+    e.tiles[3].owner = b.id;
+    e.weather = { type: "SUONG_MU", rounds: 2 };
+    rng.push(1, 2);
+    e.roll(a.id);
+    expect(a.money).toBe(RULES.startMoney - BOARD[3].rent![0]);
+    expect(e.offer).toBeNull();
+    expect(e.takeover(a.id).ok).toBe(false);
+  });
+
+  it("Triều cường: ô 1–9 miễn thuê, không tốn Thẻ Thiên thần", () => {
+    const { e, rng, a, b } = setup();
+    e.tiles[3].owner = b.id;
+    a.items = ["THIEN_THAN"];
+    e.weather = { type: "TRIEU_CUONG", rounds: 2 };
+    rng.push(1, 2);
+    e.roll(a.id);
+    expect(a.money).toBe(RULES.startMoney);
+    expect(a.items).toEqual(["THIEN_THAN"]);
+    expect(e.weatherRentFactor(11)).toBe(1);
+  });
+
+  it("Mưa thuận gió hòa: lương qua Xuất Phát ×2", () => {
+    const { e, rng, a } = setup();
+    a.tileIndex = 38;
+    e.weather = { type: "MUA_THUAN", rounds: 3 };
+    rng.push(1, 2);
+    e.roll(a.id);
+    expect(a.money).toBe(RULES.startMoney + RULES.goSalary * 2);
+  });
+
+  it("Bão về: mỗi người giảm 1 cấp một căn nhà, Landmark an toàn", () => {
+    const { e } = draw("BAO_TO", ({ e, a, b }) => {
+      e.tiles[1].owner = a.id; e.tiles[1].level = 2;
+      e.tiles[39].owner = b.id; e.tiles[39].level = 4;
+    });
+    expect(e.tiles[1].level).toBe(1);
+    expect(e.tiles[39].level).toBe(4);
+  });
+
+  it("Mưa đá: ai cũng trả theo số cấp nhà, người khác không bị âm tiền", () => {
+    const { a, b } = draw("MUA_DA", ({ e, a, b }) => {
+      e.tiles[1].owner = a.id; e.tiles[1].level = 2;
+      e.tiles[39].owner = b.id; e.tiles[39].level = 3;
+      b.money = 50_000;
+    });
+    expect(a.money).toBe(RULES.startMoney - 200_000);
+    expect(b.money).toBe(0);
+  });
+
+  it("Sấm sét: người nhiều tiền mặt nhất mất 10%", () => {
+    const { a, b } = draw("SAM_SET", ({ b }) => { b.money = 20_000_000; });
+    expect(b.money).toBe(18_000_000);
+    expect(a.money).toBe(RULES.startMoney);
+  });
+
+  it("Trời quang: hết thời tiết xấu và nhận 1 triệu", () => {
+    const { e, a } = draw("TROI_DEP", ({ e }) => { e.weather = { type: "KET_XE", rounds: 3 }; });
+    expect(e.weather.type).toBe("NONE");
+    expect(a.money).toBe(RULES.startMoney + 1_000_000);
+  });
+
+  it("Vé máy bay giá rẻ: tới Sân Bay Quốc Tế, lượt sau được bay", () => {
+    const { a } = draw("DU_LICH");
+    expect(a.tileIndex).toBe(30);
+    expect(a.travelPending).toBe(true);
   });
 });

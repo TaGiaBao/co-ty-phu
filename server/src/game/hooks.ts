@@ -2,7 +2,6 @@
 // Mỗi hook nhận một ctx có thể sửa đổi; engine gọi pipeline tại các điểm cố định.
 import { RULES } from "../data/board.ts";
 import { ITEMS } from "../data/items.ts";
-import { TRAFFIC_TRANSPORT_MULTIPLIER } from "../data/weather.ts";
 import type { GameEngine } from "./engine.ts";
 import type { PlayerModel } from "./types.ts";
 
@@ -43,11 +42,9 @@ export function registerDefaultHooks(bus: HookBus) {
     }
   });
 
-  // ---- Thời tiết: kẹt xe tăng phụ phí Bến Xe / Ga / Sân Bay
+  // ---- Thời tiết: kẹt xe (bến xe, ga), nắng nóng (bãi biển), triều cường (miễn thuê hàng phố ngập)
   bus.on("onCalculateFee", (ctx, e) => {
-    if (e.weather.type === "KET_XE" && e.tileDef(ctx.tileIndex).kind === "TRANSPORT") {
-      ctx.fee *= TRAFFIC_TRANSPORT_MULTIPLIER;
-    }
+    ctx.fee *= e.weatherRentFactor(ctx.tileIndex);
   });
 
   // ---- Thẻ Thiên thần: miễn một lần trả tiền thuê (chạy sau các hệ số khác)

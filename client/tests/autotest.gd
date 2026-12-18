@@ -71,7 +71,8 @@ func _process(d: float) -> void:
 			var co := act == "card_co_hoi"
 			m._show_card({"deckType": "CO_HOI" if co else "KHI_TUONG", "title": "Trúng Vietlott" if co else "Mưa ngập lụt",
 				"memeText": "Đổi đời sau một đêm!" if co else "Nước ngập tới yên xe, đi chậm lại!",
-				"cardId": "VIETLOTT" if co else "MUA_NGAP", "art": "card_vietlott" if co else "card_back_khi_tuong", "moneyDelta": 3000000 if co else 0})
+				"cardId": "VIETLOTT" if co else "MUA_NGAP", "art": "card_vietlott" if co else "card_back_khi_tuong", "moneyDelta": 3000000 if co else 0,
+				"desc": "Nhận 3 triệu" if co else "3 vòng: mọi người chỉ đi nửa số bước"})
 			await get_tree().create_timer(1.3).timeout
 		elif m and act == "overview":
 			m.cam_target_w = 0.0

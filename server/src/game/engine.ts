@@ -1,9 +1,9 @@
 // Lõi luật chơi server-authoritative: FSM turnPhase + sổ tiền trong trận.
 // Không phụ thuộc mạng — Room chỉ gọi các hàm hành động và phát events/snapshot.
 import { BOARD, BOARD_SIZE, JAIL_INDEX, STADIUM_INDEX, LEVEL_NAMES, MAX_HOUSE_LEVEL, MAX_LEVEL, RULES, SIDES, TRAVEL_INDEX, groupTiles, investedValue, levelCost, type TileDef } from "../data/board.ts";
-import { CARDS, type CardDef, type DeckType } from "../data/cards.ts";
+import { CARDS, type CardDef } from "../data/cards.ts";
 import { ITEMS, ITEM_IDS, type ItemId } from "../data/items.ts";
-import { WEATHER_NAMES, type WeatherType } from "../data/weather.ts";
+import { FLOODED_TILES, HARVEST_SALARY_MULTIPLIER, HEAT_BEACH_MULTIPLIER, TRAFFIC_TRANSPORT_MULTIPLIER, WEATHER_NAMES, type WeatherType } from "../data/weather.ts";
 import { HookBus, registerDefaultHooks } from "./hooks.ts";
 import { shuffle } from "./rng.ts";
 import { PLAYER_COLORS } from "./types.ts";
@@ -25,7 +25,8 @@ export class GameEngine {
   currentIdx = 0;
   round = 1;
   weather: { type: WeatherType; rounds: number } = { type: "NONE", rounds: 0 };
-  decks: Record<DeckType, string[]> = { CO_HOI: [], KHI_TUONG: [] };
+  /** Chồng thẻ ở ô Cơ Hội (id thẻ, gồm cả thẻ Khí Tượng) */
+  deck: string[] = [];
   /** Lựa chọn mua / xây / mua lại đang mở cho người chơi hiện tại */
   offer: Offer | null = null;
   debts: Debt[] = [];
@@ -204,9 +205,8 @@ export class GameEngine {
   start(): ActionResult {
     if (this.phase !== "WAITING") return fail("Ván đã bắt đầu");
     if (this.players.length < 2) return fail("Cần tối thiểu 2 người chơi");
-    for (const deck of ["CO_HOI", "KHI_TUONG"] as DeckType[]) {
-      this.decks[deck] = shuffle(CARDS.filter((c) => c.deck === deck).map((c) => c.id), this.rng);
-    }
+    // ô Cơ Hội rút từ chồng trộn chung thẻ Cơ Hội + thẻ Khí Tượng
+    this.deck = shuffle(CARDS.map((c) => c.id), this.rng);
     for (const p of this.players) for (let i = 0; i < RULES.startItems; i++) this.giveItem(p);
     // bù lợi thế đi trước cho người đi sau
     this.players.forEach((p, k) => {
@@ -388,8 +388,9 @@ export class GameEngine {
       p.tileIndex = (p.tileIndex + 1) % BOARD_SIZE;
       path.push(p.tileIndex);
       if (p.tileIndex === 0 && collectGo) {
-        p.money += RULES.goSalary;
-        this.log(p, `Qua Xuất Phát nhận lương ${this.fmt(RULES.goSalary)}`, "MONEY");
+        const salary = RULES.goSalary * (this.weather.type === "MUA_THUAN" ? HARVEST_SALARY_MULTIPLIER : 1);
+        p.money += salary;
+        this.log(p, `Qua Xuất Phát nhận lương ${this.fmt(salary)}`, "MONEY");
       }
       if (!stepHooks) continue;
       const ctx = this.hooks.run("onStepMove", { player: p, tileIndex: p.tileIndex, isFinal: i === steps, stop: false }, this);
@@ -454,9 +455,12 @@ export class GameEngine {
           this.pay(p, fee, owner.id, `Thuê ${d.name}`);
           owner.mood = "HOORAY";
           this.log(p, `Trả ${this.fmt(fee)} tiền thuê ${d.name} cho ${owner.name}`, "MONEY");
+        } else if (this.weatherRentFactor(i) === 0) {
+          this.log(p, `${WEATHER_NAMES[this.weather.type]} — miễn tiền thuê ${d.name}`, "WEATHER");
         }
         // Trả xong (không nợ) và chưa phải Landmark → được quyền mua lại
-        if (this.debts.length === 0 && t.level < MAX_LEVEL) this.offer = { kind: "TAKEOVER", tile: i, startLevel: t.level };
+        // (sương mù: tạm cấm mua lại)
+        if (this.debts.length === 0 && t.level < MAX_LEVEL && this.weather.type !== "SUONG_MU") this.offer = { kind: "TAKEOVER", tile: i, startLevel: t.level };
         return;
       }
       case "TAX": {
@@ -488,13 +492,24 @@ export class GameEngine {
         return;
       case "CO_HOI":
       case "KHI_TUONG":
-        this.drawCard(p, d.kind, depth);
+        this.drawCard(p, depth);
         return;
       case "GO_TO_JAIL":
         this.sendToJail(p, true);
         return;
       default:
         return;
+    }
+  }
+
+  /** Hệ số thời tiết áp lên tiền thuê của ô */
+  weatherRentFactor(i: number): number {
+    const kind = BOARD[i].kind;
+    switch (this.weather.type) {
+      case "KET_XE": return kind === "TRANSPORT" ? TRAFFIC_TRANSPORT_MULTIPLIER : 1;
+      case "NANG_NONG": return kind === "BEACH" ? HEAT_BEACH_MULTIPLIER : 1;
+      case "TRIEU_CUONG": return i >= FLOODED_TILES[0] && i <= FLOODED_TILES[1] ? 0 : 1;
+      default: return 1;
     }
   }
 
@@ -521,17 +536,17 @@ export class GameEngine {
   }
 
   // ================= Thẻ bài (onCardExecute) =================
-  private drawCard(p: PlayerModel, deck: DeckType, depth: number) {
-    const id = this.decks[deck].shift();
+  private drawCard(p: PlayerModel, depth: number) {
+    const id = this.deck.shift();
     if (!id) return;
-    this.decks[deck].push(id);
+    this.deck.push(id);
     const card = CARDS.find((c) => c.id === id)!;
     const before = p.money;
     const announce = (moneyDelta: number) =>
-      this.emit({ type: "card_drawn", payload: { playerId: p.id, deckType: deck, cardId: card.id, title: card.title, memeText: card.memeText, art: card.art, moneyDelta } });
+      this.emit({ type: "card_drawn", payload: { playerId: p.id, deckType: card.deck, cardId: card.id, title: card.title, memeText: card.memeText, desc: card.desc, art: card.art, moneyDelta } });
     // Phát sự kiện trước để client lật thẻ, rồi mới diễn hiệu ứng
     const idx = this.events.length;
-    this.log(p, `Rút thẻ ${deck === "CO_HOI" ? "Cơ Hội" : "Khí Tượng"}: ${card.title}`, "CARD");
+    this.log(p, `Rút thẻ ${card.deck === "CO_HOI" ? "Cơ Hội" : "Khí Tượng"}: ${card.title}`, "CARD");
     this.executeCard(p, card, depth);
     announce(p.money - before);
     // đưa card_drawn lên trước các sự kiện phát sinh từ thẻ
@@ -588,6 +603,41 @@ export class GameEngine {
       case "WEATHER":
         this.weather = { type: e.weather, rounds: e.rounds };
         this.log(p, `${WEATHER_NAMES[e.weather]} trong ${e.rounds} vòng`, "WEATHER");
+        break;
+      case "STORM":
+        for (const o of this.activePlayers()) {
+          const houses = this.tiles.map((t, i) => ({ t, i })).filter(({ t }) => t.owner === o.id && t.level > 0 && t.level < MAX_LEVEL);
+          if (houses.length === 0) continue;
+          const hit = houses[this.rng.int(0, houses.length)];
+          hit.t.level--;
+          if (o.id !== p.id) o.mood = "SAD";
+          this.log(o, `Bão tốc mái ${BOARD[hit.i].name}, còn ${LEVEL_NAMES[hit.t.level]}`, "WEATHER");
+        }
+        break;
+      case "HAIL":
+        for (const o of this.activePlayers()) {
+          const levels = this.tiles.reduce((s, t) => s + (t.owner === o.id ? t.level : 0), 0);
+          if (levels === 0) continue;
+          // người không tới lượt thì không thể thanh lý → chỉ trả trong số tiền đang có
+          const cost = o.id === p.id ? levels * e.amount : Math.min(levels * e.amount, Math.max(0, o.money));
+          if (o.id === p.id) this.pay(p, cost, null, card.title);
+          else o.money -= cost;
+          this.log(o, `Sửa mái sau mưa đá: ${this.fmt(cost)}`, "WEATHER");
+        }
+        break;
+      case "LIGHTNING": {
+        const rich = this.activePlayers().reduce((a, b) => (b.money > a.money ? b : a));
+        const loss = Math.round((Math.max(0, rich.money) * e.rate) / 1000) * 1000;
+        rich.money -= loss;
+        if (rich.id !== p.id) rich.mood = "SAD";
+        this.log(rich, `Bị sét đánh, mất ${this.fmt(loss)}`, "WEATHER");
+        this.toast(`⚡ ${rich.name} bị sét đánh, mất ${this.fmt(loss)}!`, "bad");
+        break;
+      }
+      case "CLEAR_SKY":
+        this.weather = { type: "NONE", rounds: 0 };
+        p.money += e.amount;
+        p.mood = "HOORAY";
         break;
       case "COMPENSATION": {
         const built = this.tiles
@@ -1058,7 +1108,7 @@ export class GameEngine {
         mood: p.mood, netWorth: this.netWorth(p), travelPending: p.travelPending,
       })),
       // rent: tiền thuê hiện tại (đã tính cụm màu, lễ hội, số bến/biển) để client hiện trên ô
-      tiles: this.tiles.map((t, i) => ({ ...t, rent: t.owner && !t.mortgaged ? this.baseRent(i, 7) : 0 })),
+      tiles: this.tiles.map((t, i) => ({ ...t, rent: t.owner && !t.mortgaged ? this.baseRent(i, 7) * this.weatherRentFactor(i) : 0 })),
       logs: this.logs.slice(-20),
       // Cô lập bài ẩn: chỉ chủ sở hữu nhận danh sách vật phẩm của mình
       myItems: me ? [...me.items] : [],

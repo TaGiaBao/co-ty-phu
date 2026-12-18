@@ -10,8 +10,10 @@ const HOUSE_TEX := "res://assets/02_Dice_And_Board/house_lv%d.png"
 const CARD_ICONS := {
 	"VE_QUE": "🏠", "DI_HO_GUOM": "🐢", "TANG_MU": "🎁", "SINH_NHAT": "🎂", "LUI_BA_BUOC": "👛", "SUA_NHA": "🔨",
 	"LE_HOI": "🎉", "THIEN_THAN": "😇", "DU_LICH": "✈️", "MUA_NGAP": "🌧️", "TROI_DEP": "☀️", "BAO_TO": "🌪️",
-	"NANG_NONG": "🔥", "GIO_MUA": "💨", "CHO_TRUA": "🧋", "TRIEU_CUONG": "🌊", "MUA_THUAN": "🌾",
+	"NANG_NONG": "🔥", "GIO_MUA": "💨", "TRIEU_CUONG": "🌊", "MUA_THUAN": "🌾",
+	"SUONG_MU": "🌁", "MUA_DA": "🧊", "SAM_SET": "⚡", "KET_XE_CA_NHAN": "🔧",
 }
+const WEATHER_ICONS := {"MUA_NGAP_LUT": "🌧", "KET_XE": "🚗", "NANG_NONG": "🔥", "SUONG_MU": "🌁", "MUA_THUAN": "🌾", "TRIEU_CUONG": "🌊"}
 const LANDMARK_TEX := "res://assets/02_Dice_And_Board/house_tower.png"
 ## Bàn cờ vẽ theo tọa độ ảnh 2000×1125 → thu nhỏ cho vừa màn 1280×720
 ## Bàn cờ vẽ theo tọa độ ảnh 2000×1125 → thu nhỏ cho vừa màn 1280×720
@@ -337,7 +339,7 @@ func _on_snapshot(s: Dictionary) -> void:
 func _refresh_top(s: Dictionary) -> void:
 	var w: Dictionary = s.get("weather", {})
 	var wname: String = Game.weather_names.get(w.get("type", "NONE"), "Trời đẹp")
-	var wtxt := "☀ " + wname if w.get("type", "NONE") == "NONE" else "🌧 %s · %d vòng" % [wname, int(w.get("rounds", 0))]
+	var wtxt := "☀ " + wname if w.get("type", "NONE") == "NONE" else "%s %s · %d vòng" % [WEATHER_ICONS.get(w.get("type"), "🌧"), wname, int(w.get("rounds", 0))]
 	var code: String = s.get("roomCode", "")
 	# 2 dòng gọn trong khung cố định (không tràn sang thẻ người chơi)
 	top_info.text = "☕ Vòng %d/%d%s\n%s" % [int(s.get("round", 1)), int(s.get("maxRounds", 0)), ("  •  Phòng " + code) if code != "" else "", wtxt]
@@ -796,7 +798,7 @@ func _property_card(i: int, parent: Control) -> void:
 			"JAIL": "Thăm tù hoặc ngồi tù. Ra tù: tung đôi, nộp phạt %s hoặc dùng chìa khóa." % Game.fmt_short(Game.rules.get("bail", 500000)),
 			"GO_TO_JAIL": "Gặp CSGT: vào thẳng Nhà Tù (Mũ bảo hiểm giúp thoát).",
 			"FREE": "Nghỉ chân ngắm máy bay, không mất gì.",
-			"CO_HOI": "Rút một thẻ Cơ Hội.", "KHI_TUONG": "Rút một thẻ Khí Tượng."}
+			"CO_HOI": "Rút một thẻ Cơ Hội hoặc thẻ Khí Tượng.", "KHI_TUONG": "Rút một thẻ Khí Tượng."}
 		parent.add_child(_ink(desc.get(kind, ""), 14, C_INK, true))
 	var oid = t.get("owner")
 	if oid != null and oid != "":
@@ -1234,7 +1236,8 @@ const RULES_TEXT := """• Bắt đầu với 15 triệu; người đi sau đư�
 • Đáp đất người khác: trả tiền thuê (ô có chủ hiện sẵn mức thuê), rồi được MUA LẠI với giá ×1.5 giá trị đất + nhà (trừ Landmark).
 • Đủ cụm màu: thuê ×2. BÃI BIỂN: càng nhiều bãi thuê càng cao.
 • SÂN VẬN ĐỘNG TRỐNG ĐỒNG: tổ chức lễ hội ×3; tổ chức lại cùng thành phố ×4 → ×6 → ×10 → ×20.
-• SÂN BAY QUỐC TẾ: lượt sau bay tới ô bất kỳ. Thuế Thu Nhập: 10% tổng tài sản.
+• SÂN BAY QUỐC TẾ: lượt sau bay tới ô bất kỳ. THUẾ (1 ô): nộp 10% tổng tài sản.
+• CƠ HỘI (4 ô, mỗi góc 1 ô): rút thẻ Cơ Hội hoặc thẻ KHÍ TƯỢNG. Mỗi thẻ khí tượng một tác dụng: ngập lụt, kẹt xe, nắng nóng, sương mù, mưa thuận, triều cường, bão, mưa đá, sấm sét, gió mùa, trời quang.
 • THẮNG ĐỘC QUYỀN ngay khi sở hữu: 3 cụm màu, HOẶC trọn một hàng, HOẶC cả 3 bến xe/ga, HOẶC cả 3 bãi biển.
 • Tung đôi được tung tiếp; 3 lần đôi liên tiếp vào tù. Ra tù: tung đôi, nộp 500k, hoặc dùng Chìa khóa.
 • Thiếu tiền: bán nhà, thế chấp đất để trả; không trả được thì phá sản. Hết 30 vòng: ai giàu nhất thắng.
@@ -1265,7 +1268,7 @@ func _on_event(type: String, d: Variant) -> void:
 			# lật thẻ khi quân đã tới ô Cơ Hội; các bước di chuyển do thẻ gây ra chờ thẻ hiện xong
 			board_view.enqueue_action(str(d.get("playerId", "")), func():
 				_show_card(d)
-				await get_tree().create_timer(2.2).timeout)
+				await get_tree().create_timer(2.9).timeout)
 		"toast":
 			_toast(d.get("text", ""), d.get("kind", "info"))
 		"action_result":
@@ -1307,6 +1310,7 @@ func _toast(text: String, kind: String) -> void:
 func _show_card(d: Dictionary) -> void:
 	if card_popup:
 		card_popup.queue_free()
+	tile_tip.visible = false
 	var is_co_hoi: bool = d.get("deckType") == "CO_HOI"
 	var root := Control.new()
 	root.z_index = 85
@@ -1403,6 +1407,21 @@ func _show_card(d: Dictionary) -> void:
 	var m := _ink("“%s”" % d.get("memeText", ""), 14, Color("#44403c"), true)
 	m.custom_minimum_size = Vector2(230, 0)
 	v.add_child(m)
+	var fx: String = d.get("desc", "")
+	if fx != "":
+		# tác dụng của thẻ: ô nổi bật dưới tranh
+		var fp := PanelContainer.new()
+		var fst := StyleBoxFlat.new()
+		fst.bg_color = accent.lightened(0.72)
+		fst.border_color = accent
+		fst.set_border_width_all(2)
+		fst.set_corner_radius_all(8)
+		fst.set_content_margin_all(6)
+		fp.add_theme_stylebox_override("panel", fst)
+		var fl := _ink(fx, 16, accent.darkened(0.6), true)
+		fl.custom_minimum_size = Vector2(214, 0)
+		fp.add_child(fl)
+		v.add_child(fp)
 	var md := int(d.get("moneyDelta", 0))
 	if md != 0:
 		v.add_child(_ink(("+" if md > 0 else "") + Game.fmt_money(md), 18, Color("#15803d") if md > 0 else Color("#b91c1c"), true))
@@ -1413,7 +1432,7 @@ func _show_card(d: Dictionary) -> void:
 	tw.tween_property(holder, "scale:x", 0.0, 0.15)
 	tw.tween_callback(func(): back.visible = false; p.visible = true)
 	tw.tween_property(holder, "scale:x", 1.0, 0.15)
-	tw.tween_interval(2.4)
+	tw.tween_interval(3.0)
 	tw.tween_property(root, "modulate:a", 0.0, 0.4)
 	tw.tween_callback(func(): if card_popup == root: card_popup = null; root.queue_free())
 
@@ -1422,7 +1441,7 @@ func _show_card(d: Dictionary) -> void:
 func _show_tile_tip(i: int) -> void:
 	if tile_tip == null:
 		return
-	if i < 0 or i >= Game.board.size() or auto_key != "" or open_modal != "":
+	if i < 0 or i >= Game.board.size() or auto_key != "" or open_modal != "" or card_popup != null:
 		tile_tip.visible = false
 		return
 	for c in tip_box.get_children():
@@ -1458,7 +1477,7 @@ func _show_tile_tip(i: int) -> void:
 			tip_box.add_child(UIKit.label("Thuê đất trống: " + Game.fmt_short(d["rent"][0]), 12, C_MUTED, false))
 	else:
 		var desc := {"GO": "Qua: nhận lương • Dừng: xây miễn phí", "JAIL": "Thăm tù / ngồi tù", "TRAVEL": "Lượt sau bay tới ô bất kỳ",
-			"STADIUM": "Tổ chức lễ hội ×3 → ×20", "CO_HOI": "Rút thẻ Cơ Hội", "TAX": "Nộp thuế"}
+			"STADIUM": "Tổ chức lễ hội ×3 → ×20", "CO_HOI": "Rút thẻ Cơ Hội / Khí Tượng", "TAX": "Nộp 10% tổng tài sản"}
 		tip_box.add_child(UIKit.label(desc.get(kind, ""), 13, C_MUTED, false))
 	# ai đang đứng ở đây
 	var here: Array = []

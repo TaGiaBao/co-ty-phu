@@ -49,12 +49,13 @@ function beach(index: number, name: string): TileDef {
   return { index, kind: "BEACH", name, price: 2000 * K, rent: [300 * K] };
 }
 
+// Mỗi góc bàn cờ có một ô Cơ Hội ngay gần đó (2, 12, 22, 32); cả bàn chỉ có một ô Thuế (38).
 export const BOARD: TileDef[] = [
   { index: 0, kind: "GO", name: "Xuất Phát" },
   p(1, "Đường Nguyễn Huệ", "HONG"),
   { index: 2, kind: "CO_HOI", name: "Cơ Hội" },
   p(3, "Đường Đồng Khởi", "HONG"),
-  { index: 4, kind: "TAX", name: "Thuế Thu Nhập", tax: 500 * K, taxRate: 0.1 },
+  { index: 4, kind: "UTILITY", name: "Thủy Điện Trị An", price: 1500 * K },
   { index: 5, kind: "TRANSPORT", name: "Bến Xe Miền Đông", price: 2000 * K, rent: [250 * K] },
   p(6, "Đường Lê Lợi", "CAM"),
   beach(7, "Biển Vũng Tàu"),
@@ -62,17 +63,17 @@ export const BOARD: TileDef[] = [
   p(9, "Phố Bùi Viện", "CAM"),
   { index: 10, kind: "JAIL", name: "Nhà Tù / Thăm Nuôi" },
   p(11, "Đường Bạch Đằng (Đà Nẵng)", "NAU"),
-  { index: 12, kind: "UTILITY", name: "Điện Lực", price: 1500 * K },
+  { index: 12, kind: "CO_HOI", name: "Cơ Hội" },
   p(13, "Đường Trần Phú (Nha Trang)", "NAU"),
   p(14, "Đường Hùng Vương (Huế)", "NAU"),
   { index: 15, kind: "TRANSPORT", name: "Ga Đà Nẵng", price: 2000 * K, rent: [250 * K] },
   p(16, "Phố Cổ Hội An", "TIM"),
-  { index: 17, kind: "CO_HOI", name: "Cơ Hội" },
+  beach(17, "Biển Mỹ Khê"),
   p(18, "Đại Nội Huế", "TIM"),
   p(19, "Lăng Khải Định", "TIM"),
   { index: 20, kind: "STADIUM", name: "Sân Vận Động Trống Đồng" },
   p(21, "Đường Trần Hưng Đạo", "XANH_LA"),
-  beach(22, "Biển Mỹ Khê"),
+  { index: 22, kind: "CO_HOI", name: "Cơ Hội" },
   p(23, "Đường Nguyễn Du", "XANH_LA"),
   p(24, "Đường Phan Đình Phùng", "XANH_LA"),
   { index: 25, kind: "TRANSPORT", name: "Bến Xe Mỹ Đình", price: 2000 * K, rent: [250 * K] },
@@ -82,13 +83,13 @@ export const BOARD: TileDef[] = [
   p(29, "Phố Hàng Bông", "XANH_DUONG"),
   { index: 30, kind: "TRAVEL", name: "Sân Bay Quốc Tế" },
   p(31, "Vịnh Hạ Long", "DO"),
-  p(32, "Lăng Bác", "DO"),
+  { index: 32, kind: "CO_HOI", name: "Cơ Hội" },
   beach(33, "Biển Phú Quốc"),
   p(34, "Hồ Gươm (Tháp Rùa)", "DO"),
-  p(35, "Nhà Thờ Đức Bà", "VANG"), // thay Sân Bay Tân Sơn Nhất (bàn đã có Sân Bay Quốc Tế ở góc 30)
-  { index: 36, kind: "CO_HOI", name: "Cơ Hội" },
+  p(35, "Lăng Bác", "DO"),
+  p(36, "Nhà Thờ Đức Bà", "VANG"),
   p(37, "Chợ Bến Thành", "VANG"),
-  { index: 38, kind: "TAX", name: "Thuế Đặc Biệt / Trà Đá", tax: 1000 * K },
+  { index: 38, kind: "TAX", name: "Thuế", tax: 500 * K, taxRate: 0.1 },
   p(39, "Landmark 81", "VANG"),
 ];
 

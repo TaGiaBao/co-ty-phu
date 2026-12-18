@@ -47,9 +47,9 @@ cd D:\ctp\server; npm test; npm run typecheck
 - Thiếu tiền → **LIQUIDATE**: nợ được ghi lại, chủ nợ chỉ nhận tiền khi trả xong (không sinh tiền ảo); bán nhà / thế chấp; hết tài sản thì phá sản, tài sản về chủ nợ.
 - Thắng: còn 1 người, hoặc hết 40 vòng thì xếp theo tổng tài sản (`RULES.maxRounds`).
 - **Hook pipeline** (`hooks.ts`): `onBeforeRoll`, `onStepMove`, `onCalculateFee`, `onBeforePayFine`, `onBeforeJail`, `onTurnStart`.
-  - Thẻ: Gặp CSGT, Độ xe bị xích, Giải tỏa đền bù, Họp chợ vỉa hè, Vietlott, Bún chả (đi tiếp), Khổng Tử bất lực, Kẹt xe (mất lượt)… — 22 thẻ trong 2 bộ Cơ Hội / Khí Tượng.
+  - Thẻ: Gặp CSGT, Độ xe bị xích, Giải tỏa đền bù, Họp chợ vỉa hè, Vietlott, Bún chả (đi tiếp), Khổng Tử bất lực, Kẹt xe (mất lượt)… — 28 thẻ (17 Cơ Hội + 11 Khí Tượng) trộn chung, rút ở 4 ô Cơ Hội (2, 12, 22, 32 — mỗi góc bàn một ô).
   - Vật phẩm: Lô cốt (ép dừng), Vé xe ôm (chọn ô ≤12, không nhận lương qua GO), Mũ bảo hiểm (miễn phạt / thoát CSGT), Trà đá (giảm 50% phạt), Quạt nan (xua thời tiết), Chìa khóa (ra tù).
-  - Thời tiết: Mưa ngập lụt (chia đôi bước, làm tròn lên), Kẹt xe giờ cao điểm (phí bến bãi ×2), đếm ngược theo vòng.
+  - Thẻ Khí Tượng, mỗi thẻ một tác dụng: Mưa ngập lụt (đi nửa số bước, 3 vòng), Kẹt xe (bến xe/ga ×2, 3 vòng), Nắng nóng (bãi biển ×3, 3 vòng), Sương mù (cấm mua lại đất, 2 vòng), Mưa thuận gió hòa (lương Xuất Phát ×2, 3 vòng), Triều cường (ô 1–9 miễn thuê, 2 vòng), Bão (mỗi người giảm 1 cấp một căn nhà), Mưa đá (mọi người trả 100k/cấp nhà), Sấm sét (người nhiều tiền mặt nhất mất 10%), Gió mùa (đi thêm 2 ô), Trời quang (xóa thời tiết, nhận 1tr).
 - Bảo mật: mọi hành động kiểm tra `client.sessionId === currentTurn` và pha hiện tại; giới hạn 20 tin nhắn/giây; vật phẩm trên tay chỉ gửi cho chủ (Schema `.view()` + StateView, và `myItems` trong snapshot).
 - Rớt mạng: server giữ chỗ 30 giây (`allowReconnection`); client tự thử lại theo hàm mũ (15 lần, 100ms → 5s, đệm 10 tin nhắn); token lưu ở `user://session.json` nên mở lại game vẫn “Vào lại ván”. Rời hẳn → `isAutoPilot`, Bot đánh thay. Hết giờ lượt (25/30/45 giây) → server tự xử lý.
 - Hết ván: ghi audit log (chuỗi xúc xắc, nhật ký, thứ hạng) vào `server/data/matches/<roomId>.json`.
@@ -64,7 +64,7 @@ Luật chơi theo kiểu Cờ Tỷ Phú ZingPlay; đồ họa riêng của game 
 - **Đủ cụm màu**: tiền thuê gấp đôi ở mọi cấp. **Lễ Hội** (thẻ Cơ Hội hoặc Khí Tượng): tiền thuê ô đắt nhất của mình gấp đôi.
 - **Sân Bay Quốc Tế** (ô 20): lượt sau được bay tới bất kỳ ô nào, gửi message `travel {targetTile}`.
 - **Dừng đúng Xuất Phát**: được xây miễn phí 1 cấp nhà trên một ô đất bất kỳ của mình.
-- **Thuế Thu Nhập**: 10% tổng tài sản, tối thiểu 500k.
+- **Thuế** (một ô duy nhất, ô 38): 10% tổng tài sản, tối thiểu 500k.
 - **Thắng độc quyền** ngay lập tức khi sở hữu một trong ba thứ: trọn 3 cụm màu, mọi ô mua được trên một hàng, hoặc cả 3 bến xe/ga.
 - Vật phẩm mới **Thẻ Thiên thần**: tự miễn 1 lần trả tiền thuê.
 - Snapshot có thêm `offer {kind: BUY|UPGRADE|TAKEOVER|FREE_UPGRADE, tile, cost, maxLevel}` và `winReason`. Action mới: `property_action TAKEOVER`.
@@ -107,7 +107,7 @@ Luật chơi theo kiểu Cờ Tỷ Phú ZingPlay; đồ họa riêng của game 
 
 ## Bản đồ mới (sân vận động, sân bay, bãi biển)
 
-- **Ô 7, 22, 33** đổi từ Khí Tượng thành **bãi biển**: Biển Vũng Tàu, Biển Mỹ Khê, Biển Phú Quốc. Giá 2tr, không xây nhà, thuê 300k / 600k / 1.2tr theo số bãi biển cùng chủ. Thẻ thời tiết gộp vào bộ Cơ Hội.
+- **Ô 7, 17, 33** đổi từ Khí Tượng thành **bãi biển**: Biển Vũng Tàu, Biển Mỹ Khê, Biển Phú Quốc. Giá 2tr, không xây nhà, thuê 300k / 600k / 1.2tr theo số bãi biển cùng chủ. Thẻ thời tiết gộp vào bộ Cơ Hội.
 - **Ô 30** bỏ "Vào tù / Gặp CSGT", đổi thành **Sân Bay Quốc Tế**: lượt sau bay tới ô bất kỳ. Vẫn vào tù được khi tung đôi 3 lần hoặc rút thẻ.
 - **Ô 20** đổi thành **Sân Vận Động Trống Đồng**, vẽ bằng code trong `client/scripts/stadium.gd`. Dừng ở đây được chọn một thành phố của mình tổ chức lễ hội: tiền thuê ×3. Tổ chức lại cùng thành phố thì tăng ×4 → ×6 → ×10 → ×20. Đổi sang thành phố khác thì làm lại từ ×3. Message: `property_action {action: "FESTIVAL", tileId}`.
 - **Giá thành phố tăng dần** theo chiều kim đồng hồ, từ 600k (Nguyễn Huệ) tới 4tr (Landmark 81). Tiền thuê và phí xây tính theo thứ hạng (`src/data/board.ts`).
@@ -189,7 +189,7 @@ Các file còn lại bị cắt lỗi (dính mảnh hình bên cạnh, sai nội
 - Mặt bàn, 40 ô, dải màu cụm, tên ô + giá vẽ bằng code trong `client/scripts/board.gd` theo đúng hình học ảnh
   (`tools/board_v2_geom.py`: 13 đơn vị/cạnh, ô góc 1,72, 9 ô thường). Nhãn chữ AI trong ảnh bị sai nên không dùng.
 - 40 ô theo tài liệu thiết kế v2 (`server/src/data/board.ts`): 8 cụm Hồng / Cam / Nâu / Tím / Xanh lá / Xanh dương / Đỏ / Vàng,
-  Cơ Hội 2-17-36, Khí Tượng 7-22-33, góc 20 Sân Bay Quốc Tế.
+  (đã đổi: Cơ Hội 2-12-22-32, Thuế 38, bãi biển 7-17-33) góc 20 Sân Bay Quốc Tế.
 
 ## Giao diện "Trà đá vỉa hè"
 

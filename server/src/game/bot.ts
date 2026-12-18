@@ -54,7 +54,7 @@ export function botStep(e: GameEngine, mode: "bot" | "timeout" = "bot"): boolean
         if (p.items.includes("CHIA_KHOA")) return e.useItem(id, "CHIA_KHOA").ok;
         if (mode === "bot" && p.money > 4000 * K && e.payBail(id).ok) return true;
       }
-      if (mode === "bot" && e.weather.type !== "NONE" && p.items.includes("QUAT_NAN")) {
+      if (mode === "bot" && e.weather.type !== "NONE" && e.weather.type !== "MUA_THUAN" && p.items.includes("QUAT_NAN")) {
         if (e.useItem(id, "QUAT_NAN").ok) return true;
       }
       if (p.travelPending && !p.inJail) {
