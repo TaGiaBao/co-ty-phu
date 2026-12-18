@@ -336,7 +336,6 @@ func _tile_label(i: int, def: Dictionary) -> void:
 	var depth_len := C * su.length()
 	var width_len := (W - 2.0 * GAP) * su.length()
 	var kind: String = def.get("kind", "")
-	var buyable: bool = def.has("price")
 	var gcol: Color = GROUP_COLOR.get(def.get("group", ""), BEACH_COLOR if kind == "BEACH" else Color("#5b7a6e"))
 
 	# --- Tên ô
@@ -364,9 +363,8 @@ func _tile_label(i: int, def: Dictionary) -> void:
 	ph.add_child(plate)
 	tile_plate.append(plate)
 	var txt := ""
-	if buyable:
-		txt = Game.fmt_short(def["price"])
-	elif kind == "TAX":
+	# ô chưa ai mua: để trống dải giá (giá xem ở thẻ rê chuột / hộp thoại mua); có chủ mới ghi tiền thuê
+	if kind == "TAX":
 		txt = ("−%d%%" % int(def["taxRate"] * 100)) if def.has("taxRate") else "−" + Game.fmt_short(def.get("tax", 0))
 	elif kind == "CO_HOI":
 		txt = "RÚT THẺ"
