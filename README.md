@@ -68,7 +68,7 @@ Luật chơi theo kiểu Cờ Tỷ Phú ZingPlay; đồ họa riêng của game 
 - **Thắng độc quyền** ngay lập tức khi sở hữu một trong ba thứ: trọn 3 cụm màu, mọi ô mua được trên một hàng, hoặc cả 3 bến xe/ga.
 - Vật phẩm mới **Thẻ Thiên thần**: tự miễn 1 lần trả tiền thuê.
 - Snapshot có thêm `offer {kind: BUY|UPGRADE|TAKEOVER|FREE_UPGRADE, tile, cost, maxLevel}` và `winReason`. Action mới: `property_action TAKEOVER`.
-- **Màu người chơi**: chọn ở sảnh hoặc trong phòng chờ (`set_color`, `set_character`). Màu không được trùng, nhân vật thì được. Nhà trên bàn cờ được tô theo màu chủ đất; ảnh nhà được tạo bằng `python tools/recolor_houses.py` vào `client/assets/02_Dice_And_Board/owned/`.
+- **Màu người chơi**: chọn ở sảnh hoặc trong phòng chờ (`set_color`, `set_character`). Màu không được trùng, nhân vật thì được. Nhà trên bàn cờ vẽ theo màu chủ đất, mỗi cấp một kiểu kiến trúc (nhà cấp 4, nhà ống, chung cư, tháp Landmark), không ghi chữ LV; ảnh nhà được tạo bằng `python tools/draw_houses.py` vào `client/assets/02_Dice_And_Board/owned/`.
 - Mô phỏng 200 ván 4 bot: khoảng 30% thắng độc quyền, 40% còn một người, 25% hết vòng. Trung bình 30 vòng.
 
 ## Nâng cấp đồ họa (giữ phong cách bàn cờ hiện tại)

@@ -76,7 +76,6 @@ var objects: Node2D           # nhà, vật cản, quân cờ (sắp xếp theo 
 var tile_owner: Array[Polygon2D] = []
 var tile_shade: Array[Polygon2D] = []
 var tile_house: Array[Sprite2D] = []
-var tile_badge := {}              # tile -> nhãn LV cạnh chân nhà
 var tile_mark := {}               # tile -> OwnerMark
 var tile_plate: Array = []        # biển tên từng ô (PanelContainer hoặc null)
 var festival_marks := {}  # tile -> Label "🎉 LỄ HỘI"
@@ -169,7 +168,7 @@ func build(p_board: Array) -> void:
 	board = p_board
 	for c in get_children():
 		c.queue_free()
-	tile_owner.clear(); tile_shade.clear(); tile_house.clear(); tile_extra.clear(); festival_marks.clear(); tile_plate.clear(); tile_mark.clear(); tile_badge.clear()
+	tile_owner.clear(); tile_shade.clear(); tile_house.clear(); tile_extra.clear(); festival_marks.clear(); tile_plate.clear(); tile_mark.clear()
 	pawns.clear(); pawn_tile.clear(); _hold.clear(); _target_marks.clear(); _prev_level.clear(); _prev_owner.clear()
 	var f := FileAccess.open("res://assets/06_Board_V2/manifest.json", FileAccess.READ)
 	manifest = JSON.parse_string(f.get_as_text()) if f else {}
@@ -284,6 +283,7 @@ func _build_tile(i: int) -> void:
 	house.position = tile_h(i, 0.5, 0.34)
 	house.offset = Vector2(0, -42)
 	house.scale = Vector2(0.95, 0.95)
+	house.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	house.visible = false
 	objects.add_child(house)
 	tile_house.append(house)
@@ -297,27 +297,6 @@ func _build_tile(i: int) -> void:
 	if def.get("kind", "") == "PROPERTY":
 		# đất đã mua mà chưa xây: cắm cờ màu chủ
 		_owner_mark(i, tile_h(i, 0.5, 0.36))
-		var bh := Node2D.new()
-		bh.position = tile_h(i, 0.5, 0.34) + Vector2(0, 2)
-		bh.visible = false
-		objects.add_child(bh)
-		var bp := PanelContainer.new()
-		var bst := StyleBoxFlat.new()
-		bst.set_corner_radius_all(5)
-		bst.set_border_width_all(2)
-		bst.content_margin_left = 5
-		bst.content_margin_right = 5
-		bp.add_theme_stylebox_override("panel", bst)
-		bp.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		bp.size = Vector2(38, 17)
-		bp.position = Vector2(-19, -18)
-		bh.add_child(bp)
-		var bl := _sign_text("LV1", 15, Color.WHITE)
-		bl.autowrap_mode = TextServer.AUTOWRAP_OFF
-		bp.add_child(bl)
-		bh.set_meta("style", bst)
-		bh.set_meta("label", bl)
-		tile_badge[i] = bh
 
 
 ## Tên + giá in thẳng lên mặt ô, chữ chạy song song cạnh bàn (cùng một hướng đọc trên mỗi cạnh)
@@ -866,25 +845,16 @@ func apply_snapshot(snap: Dictionary, player_colors: Dictionary) -> void:
 			if mark.visible:
 				mark.setup(player_colors.get(oid, Color.WHITE), lv)
 		tile_house[i].visible = lv > 0 and not is_beach
-		if tile_badge.has(i):
-			var badge: Node2D = tile_badge[i]
-			badge.visible = lv > 0
-			if lv > 0:
-				var bc: Color = player_colors.get(oid, Color.WHITE)
-				(badge.get_meta("label") as Label).text = "★ 4" if lv >= 4 else "LV%d" % lv
-				(badge.get_meta("style") as StyleBoxFlat).bg_color = bc.darkened(0.45)
-				(badge.get_meta("style") as StyleBoxFlat).border_color = bc.lightened(0.35)
 		if lv > 0 and not is_beach:
-			# Nhà tô theo màu chủ đất (biến thể tạo bằng tools/recolor_houses.py)
+			# Nhà tô theo màu chủ đất (biến thể tạo bằng tools/draw_houses.py)
 			var base: String = HOUSE_TEX[mini(lv, 4)]
 			var owned_tex := UIKit.tex("res://assets/02_Dice_And_Board/owned/%s_%s.png" % [base, _owner_hex(oid)])
 			tile_house[i].texture = owned_tex if owned_tex else UIKit.tex("res://assets/02_Dice_And_Board/%s.png" % base)
 			# đáy ảnh nhà chạm đúng chân (không thòng xuống che chữ trên ô)
 			if tile_house[i].texture:
 				tile_house[i].offset = Vector2(0, -tile_house[i].texture.get_height() * 0.5 + 4)
-			# mỗi cấp to dần; Landmark to nhất
-			var hs: float = [0.0, 0.7, 0.74, 0.78, 0.9][mini(lv, 4)]
-			tile_house[i].scale = Vector2(hs, hs)
+			# mỗi cấp một kiểu kiến trúc (không cần nhãn); ảnh vẽ 1.25 px / đơn vị bàn
+			tile_house[i].scale = Vector2(0.8, 0.8)
 		_set_festival(i, int(t.get("festival", 0)))
 		# ---- Hiệu ứng: nhà mọc lên, mua đất, Landmark
 		var owner_s: String = str(oid) if oid != null else ""
