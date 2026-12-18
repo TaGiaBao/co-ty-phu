@@ -37,6 +37,7 @@ const BEACH_COLOR := Color("#0ea5e9")
 const GROOVE := Color("#b9a98e")
 const GAP := 0.045
 const INNER := Color("#ecdcbd")
+const BEACH_STRIP := Color("#9be3f7")
 const STRIP_BG := Color("#f6fbf4")
 const GROUP_COLOR := {
 	"HONG": Color("#ec5fa8"), "CAM": Color("#f7943a"), "NAU": Color("#9a5b34"), "TIM": Color("#9b59d0"),
@@ -44,7 +45,7 @@ const GROUP_COLOR := {
 }
 ## Biểu tượng ô đặc biệt: 4 ô Cơ Hội gần 4 góc, 1 ô Thuế, bến xe/ga, bãi biển, điện nước
 const ICONS := {2: "icon_2", 12: "icon_17", 22: "icon_2", 32: "icon_17", 38: "money", 5: "icon_5", 15: "icon_15", 25: "icon_25",
-	7: "icon_7", 17: "icon_7", 33: "icon_33", 4: "icon_12", 28: "icon_28"}
+	7: "beach", 17: "beach", 33: "beach", 4: "icon_12", 28: "icon_28"}
 const HOUSE_TEX := ["", "house_lv1", "house_lv2", "house_lv3", "house_tower"]
 const SLOTS := [Vector2(-26, -6), Vector2(22, -10), Vector2(-6, 14), Vector2(30, 12)]
 const PAWN_HEIGHT := 104.0
@@ -239,7 +240,9 @@ func _build_tile(i: int) -> void:
 	# Biểu tượng (chỉ ô đặc biệt / bến xe / biển / điện nước; ô thành phố để trống cho gọn, nhà mọc lên khi mua)
 	var icon: String = ICONS.get(i, "")
 	if icon != "":
-		if icon == "money":
+		if icon == "beach":
+			_beach_decor(i)
+		elif icon == "money":
 			_prop("money", tile_point(i, 0.5, 0.31), 0.4)
 		else:
 			_tile_icon(icon, tile_point(i, 0.5, 0.31), 0.95)
@@ -313,7 +316,8 @@ func _tile_label(i: int, def: Dictionary) -> void:
 	var sh := _holder(i, (STRIP_D + 1.0) * 0.5 - GAP * 0.3, x_axis, y_axis)
 	var plate := PanelContainer.new()
 	var ps := StyleBoxFlat.new()
-	ps.bg_color = gcol if kind == "PROPERTY" else STRIP_BG
+	ps.bg_color = gcol if kind == "PROPERTY" else (BEACH_STRIP if kind == "BEACH" else STRIP_BG)
+	plate.set_meta("base_color", ps.bg_color)
 	ps.border_color = gcol
 	ps.border_width_top = 0
 	ps.set_content_margin_all(0)
@@ -451,6 +455,68 @@ func _ref_sprite(tex_name: String, at: Vector2, sc: float, anchor := Vector2.INF
 	decor.add_child(spr)
 
 
+## Cây dừa + dù trên bãi cát (biển, sóng, cát vẽ ở _draw_beach)
+func _beach_decor(i: int) -> void:
+	var palm := Palm.new()
+	# hình vươn lên trên màn hình → đặt gốc lệch về phía dưới ô để không lấn ô bên cạnh
+	# [dừa u, d, dù u, d] theo cạnh bàn
+	var at: Array = [[0.17, 0.4, 0.72, 0.43], [0.5, 0.59, 0.22, 0.45], [0.83, 0.56, 0.28, 0.43], [0.57, 0.33, 0.82, 0.41]][i / 10]
+	palm.scale = Vector2.ONE * 0.62
+	palm.position = tile_point(i, at[0], at[1])
+	decor.add_child(palm)
+	_tile_icon("icon_du", tile_point(i, at[2], at[3]), 0.68)
+
+
+## Cảnh bãi biển phủ kín mặt ô: biển xanh phía ngoài, bọt sóng, cát vàng phía trong
+func _draw_beach(i: int) -> void:
+	var quad := func(d0: float, d1: float, amp0: float, amp1: float) -> PackedVector2Array:
+		var pts := PackedVector2Array()
+		for k in 17:
+			var u := lerpf(0.06, 0.94, k / 16.0)
+			pts.append(tile_point(i, u, d0 + sin(u * 13.0) * amp0))
+		for k in 17:
+			var u := lerpf(0.94, 0.06, k / 16.0)
+			pts.append(tile_point(i, u, d1 + sin(u * 13.0) * amp1))
+		return pts
+	draw_colored_polygon(quad.call(0.035, 0.625, 0.0, 0.0), Color("#f8dc96"))   # cát
+	draw_colored_polygon(quad.call(0.035, 0.335, 0.0, 0.014), Color("#e6c47a"))  # cát ướt
+	draw_colored_polygon(quad.call(0.035, 0.305, 0.0, 0.014), Color.WHITE)       # bọt sóng
+	draw_colored_polygon(quad.call(0.035, 0.275, 0.0, 0.014), Color("#4fd0e8"))  # nước nông
+	draw_colored_polygon(quad.call(0.035, 0.16, 0.0, 0.012), Color("#1f9fdc"))   # nước sâu
+	for w in [[0.15, 0.42, 0.10], [0.55, 0.85, 0.07], [0.3, 0.6, 0.205], [0.68, 0.9, 0.19]]:
+		var line := PackedVector2Array()
+		for k in 9:
+			var u := lerpf(w[0], w[1], k / 8.0)
+			line.append(tile_point(i, u, w[2] + sin(k * 1.6) * 0.008))
+		draw_polyline(line, Color(1, 1, 1, 0.8), 2.2)
+	var rim: PackedVector2Array = quad.call(0.035, 0.625, 0.0, 0.0)
+	rim.append(rim[0])
+	draw_polyline(rim, Color("#2b6f8f"), 1.8)
+
+
+class Palm extends Node2D:
+	func _draw() -> void:
+		draw_set_transform(Vector2(4, 1), 0.0, Vector2(1, 0.4))
+		draw_circle(Vector2.ZERO, 13.0, Color(0.35, 0.22, 0.05, 0.28))
+		draw_set_transform(Vector2.ZERO)
+		var trunk := PackedVector2Array([Vector2(0, 0), Vector2(1, -14), Vector2(4, -28), Vector2(9, -42)])
+		draw_polyline(trunk, Color("#4a2c14"), 8.0)
+		draw_polyline(trunk, Color("#a9713a"), 5.0)
+		for y: float in [-8.0, -16.0, -24.0, -32.0]:
+			var x: float = -y * 0.16
+			draw_line(Vector2(x - 2, y), Vector2(x + 3, y), Color("#7a4c22"), 1.4)
+		var top := Vector2(9, -43)
+		for t in [Vector2(-27, 4), Vector2(27, 5), Vector2(-21, -13), Vector2(22, -12), Vector2(-13, 15), Vector2(14, 16), Vector2(1, -19)]:
+			var mid: Vector2 = t * 0.55 + Vector2(0, -8)
+			var n: Vector2 = t.normalized().orthogonal() * 5.0
+			var leaf := PackedVector2Array([top, top + mid + n, top + t, top + mid - n])
+			draw_colored_polygon(leaf, Color("#2f9e44") if t.y < 8 else Color("#237a35"))
+			leaf.append(top)
+			draw_polyline(leaf, Color("#14532d"), 1.4)
+		for c in [Vector2(-3, 3), Vector2(4, 4)]:
+			draw_circle(top + c, 3.4, Color("#5b3716"))
+
+
 ## Biểu tượng ô: tâm hình đặt tại center
 func _tile_icon(tex_name: String, center: Vector2, sc: float) -> void:
 	var m: Dictionary = manifest3.get(tex_name, {})
@@ -585,6 +651,9 @@ func _draw() -> void:
 		var pl := poly.duplicate()
 		pl.append(pl[0])
 		draw_polyline(pl, LINE, 2.0)
+		if kind == "BEACH":
+			_draw_beach(i)
+			continue
 		# viền kép mảnh bên trong ô
 		if i % 10 != 0:
 			var inl := PackedVector2Array([tile_point(i, 0.09, 0.05), tile_point(i, 0.91, 0.05), tile_point(i, 0.91, STRIP_D - 0.02), tile_point(i, 0.09, STRIP_D - 0.02), tile_point(i, 0.09, 0.05)])
@@ -684,7 +753,7 @@ func apply_snapshot(snap: Dictionary, player_colors: Dictionary) -> void:
 		var oid = t.get("owner")
 		tile_owner[i].visible = oid != null and oid != ""
 		if tile_owner[i].visible:
-			tile_owner[i].color = Color(player_colors.get(oid, Color.WHITE), 0.3)
+			tile_owner[i].color = Color(player_colors.get(oid, Color.WHITE), 0.1 if str(board[i].get("kind", "")) == "BEACH" else 0.3)
 		tile_shade[i].visible = t.get("mortgaged", false)
 		var plate = tile_plate[i] if i < tile_plate.size() else null
 		if plate != null and is_instance_valid(plate):
@@ -706,7 +775,7 @@ func apply_snapshot(snap: Dictionary, player_colors: Dictionary) -> void:
 					sl.add_theme_color_override("font_outline_color", oc.darkened(0.55))
 					sl.add_theme_font_size_override("font_size", int(plate.get_meta("sub_size", 26)) - 6)
 			else:
-				pst.bg_color = plate.get_meta("group_color") if str(board[i].get("kind", "")) == "PROPERTY" else STRIP_BG
+				pst.bg_color = plate.get_meta("base_color")
 				if sl:
 					sl.text = plate.get_meta("sub_text")
 					sl.add_theme_color_override("font_color", plate.get_meta("sub_color"))

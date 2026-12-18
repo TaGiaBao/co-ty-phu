@@ -182,6 +182,7 @@ ICONS = {
  5: [[(383,530),(393,521),(392,515),(402,508),(411,510),(426,522),(424,530),(408,540),(396,543),(384,536)]],
  7: [[(287,479),(292,470),(300,464),(312,469),(313,480),(318,485),(317,490),(306,494),(286,486)], [(314,464),(322,458),(339,467),(340,479),(326,486),(312,480)]],
 }
+ICONS['du'] = [ICONS[7][0]]   # riêng cây dù + bãi cát, cho các ô bãi biển
 for i, polys in ICONS.items():
     al = [p for q in polys for p in q]
     x0, y0, x1, y1 = min(p[0] for p in al) - 3, min(p[1] for p in al) - 3, max(p[0] for p in al) + 4, max(p[1] for p in al) + 4
@@ -192,7 +193,7 @@ for i, polys in ICONS.items():
         hsv = cv2.cvtColor(c, cv2.COLOR_RGB2HSV)
         red = ((c[..., 0].astype(int) - c[..., 1] > 55)).astype(np.uint8)
         a = np.where(cv2.dilate(red, np.ones((3, 3))) > 0, a, 0).astype(np.uint8)
-    save('icon_%d' % i, up2(c, a), x0, y0)
+    save('icon_%s' % i, up2(c, a), x0, y0)
 json.dump(MAN, open(os.path.join(OUT, 'manifest.json'), 'w'), indent=1)
 # tờ kiểm tra
 S = Image.new('RGB', (1500, 1500), '#7fb0d0'); y = 0; x = 0; rowh = 0
