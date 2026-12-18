@@ -43,13 +43,13 @@ cd D:\ctp\server; npm test; npm run typecheck
 `WAITING → TURN_START → AWAIT_ROLL → RESOLVING → ACTION ↔ LIQUIDATE → GAME_OVER`
 
 - Xúc xắc CSPRNG (`crypto.randomInt`), tung đôi được tung tiếp, 3 lần đôi vào tù; ra tù bằng tung đôi / nộp 500k / chìa khóa, sau 3 lượt tự nộp phạt.
-- Qua Xuất Phát nhận 2tr. Mua đất, thuê theo cấp: đất trống (×2 nếu đủ cụm) → nhà cấp 4 → nhà ống → chung cư mini. Bến xe/Ga, Bãi biển, Thuế.
+- Qua Xuất Phát nhận 2tr. Mua đất, thuê theo cấp: đất trống (×2 nếu đủ cụm) → nhà cấp 4 → nhà ống → chung cư mini. Bãi biển, Thuế.
 - Thiếu tiền → **LIQUIDATE**: nợ được ghi lại, chủ nợ chỉ nhận tiền khi trả xong (không sinh tiền ảo); bán nhà / thế chấp; hết tài sản thì phá sản, tài sản về chủ nợ.
 - Thắng: còn 1 người, hoặc hết 40 vòng thì xếp theo tổng tài sản (`RULES.maxRounds`).
 - **Hook pipeline** (`hooks.ts`): `onBeforeRoll`, `onStepMove`, `onCalculateFee`, `onBeforePayFine`, `onBeforeJail`, `onTurnStart`.
   - Thẻ: Gặp CSGT, Độ xe bị xích, Giải tỏa đền bù, Họp chợ vỉa hè, Vietlott, Bún chả (đi tiếp), Khổng Tử bất lực, Kẹt xe (mất lượt)… — 28 thẻ (17 Cơ Hội + 11 Khí Tượng) trộn chung, rút ở 4 ô Cơ Hội (2, 12, 22, 32 — mỗi góc bàn một ô).
   - Vật phẩm: Lô cốt (ép dừng), Vé xe ôm (chọn ô ≤12, không nhận lương qua GO), Mũ bảo hiểm (miễn phạt / thoát CSGT), Trà đá (giảm 50% phạt), Quạt nan (xua thời tiết), Chìa khóa (ra tù).
-  - Thẻ Khí Tượng, mỗi thẻ một tác dụng: Mưa ngập lụt (đi nửa số bước, 3 vòng), Kẹt xe (bến xe/ga ×2, 3 vòng), Nắng nóng (bãi biển ×3, 3 vòng), Sương mù (cấm mua lại đất, 2 vòng), Mưa thuận gió hòa (lương Xuất Phát ×2, 3 vòng), Triều cường (ô 1–9 miễn thuê, 2 vòng), Bão (mỗi người giảm 1 cấp một căn nhà), Mưa đá (mọi người trả 100k/cấp nhà), Sấm sét (người nhiều tiền mặt nhất mất 10%), Gió mùa (đi thêm 2 ô), Trời quang (xóa thời tiết, nhận 1tr).
+  - Thẻ Khí Tượng, mỗi thẻ một tác dụng: Mưa ngập lụt (đi nửa số bước, 3 vòng), Kẹt xe (tung đôi không được đi tiếp, 3 vòng), Nắng nóng (bãi biển ×3, 3 vòng), Sương mù (cấm mua lại đất, 2 vòng), Mưa thuận gió hòa (lương Xuất Phát ×2, 3 vòng), Triều cường (ô 1–9 miễn thuê, 2 vòng), Bão (mỗi người giảm 1 cấp một căn nhà), Mưa đá (mọi người trả 100k/cấp nhà), Sấm sét (người nhiều tiền mặt nhất mất 10%), Gió mùa (đi thêm 2 ô), Trời quang (xóa thời tiết, nhận 1tr).
 - Bảo mật: mọi hành động kiểm tra `client.sessionId === currentTurn` và pha hiện tại; giới hạn 20 tin nhắn/giây; vật phẩm trên tay chỉ gửi cho chủ (Schema `.view()` + StateView, và `myItems` trong snapshot).
 - Rớt mạng: server giữ chỗ 30 giây (`allowReconnection`); client tự thử lại theo hàm mũ (15 lần, 100ms → 5s, đệm 10 tin nhắn); token lưu ở `user://session.json` nên mở lại game vẫn “Vào lại ván”. Rời hẳn → `isAutoPilot`, Bot đánh thay. Hết giờ lượt (25/30/45 giây) → server tự xử lý.
 - Hết ván: ghi audit log (chuỗi xúc xắc, nhật ký, thứ hạng) vào `server/data/matches/<roomId>.json`.
@@ -65,7 +65,7 @@ Luật chơi theo kiểu Cờ Tỷ Phú ZingPlay; đồ họa riêng của game 
 - **Sân Bay Quốc Tế** (ô 20): lượt sau được bay tới bất kỳ ô nào, gửi message `travel {targetTile}`.
 - **Dừng đúng Xuất Phát**: được xây miễn phí 1 cấp nhà trên một ô đất bất kỳ của mình.
 - **Thuế** (một ô duy nhất, ô 38): 10% tổng tài sản, tối thiểu 500k.
-- **Thắng độc quyền** ngay lập tức khi sở hữu một trong ba thứ: trọn 3 cụm màu, mọi ô mua được trên một hàng, hoặc cả 3 bến xe/ga.
+- **Thắng độc quyền** ngay lập tức khi sở hữu một trong ba thứ: trọn 3 cụm màu, mọi ô mua được trên một hàng, hoặc cả 4 bãi biển.
 - Vật phẩm mới **Thẻ Thiên thần**: tự miễn 1 lần trả tiền thuê.
 - Snapshot có thêm `offer {kind: BUY|UPGRADE|TAKEOVER|FREE_UPGRADE, tile, cost, maxLevel}` và `winReason`. Action mới: `property_action TAKEOVER`.
 - **Màu người chơi**: chọn ở sảnh hoặc trong phòng chờ (`set_color`, `set_character`). Màu không được trùng, nhân vật thì được. Nhà trên bàn cờ vẽ theo màu chủ đất, mỗi cấp một kiểu kiến trúc (nhà cấp 4, nhà ống, chung cư, tháp Landmark), không ghi chữ LV; ảnh nhà được tạo bằng `python tools/draw_houses.py` vào `client/assets/02_Dice_And_Board/owned/`.

@@ -10,8 +10,6 @@ export const WEATHER_NAMES: Record<WeatherType, string> = {
   TRIEU_CUONG: "Triều cường",
 };
 
-/** Hệ số phụ phí Bến Xe / Ga khi kẹt xe */
-export const TRAFFIC_TRANSPORT_MULTIPLIER = 2;
 /** Nắng nóng: dân đổ ra biển, tiền thuê bãi biển nhân lên */
 export const HEAT_BEACH_MULTIPLIER = 3;
 /** Mưa thuận gió hòa: lương qua Xuất Phát nhân lên */

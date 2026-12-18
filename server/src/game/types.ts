@@ -65,7 +65,7 @@ export interface Offer {
   cap?: number;
 }
 
-export type WinReason = "LAST_STANDING" | "NET_WORTH" | "MONOPOLY_GROUPS" | "MONOPOLY_SIDE" | "MONOPOLY_TRANSPORT" | "MONOPOLY_BEACH";
+export type WinReason = "LAST_STANDING" | "NET_WORTH" | "MONOPOLY_GROUPS" | "MONOPOLY_SIDE" | "MONOPOLY_BEACH";
 
 export interface Debt {
   amount: number;

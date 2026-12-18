@@ -41,10 +41,10 @@ const BEACH_STRIP := Color("#9be3f7")
 const STRIP_BG := Color("#f6fbf4")
 const GROUP_COLOR := {
 	"HONG": Color("#ec5fa8"), "CAM": Color("#f7943a"), "NAU": Color("#9a5b34"), "TIM": Color("#9b59d0"),
-	"XANH_LA": Color("#2fb35a"), "XANH_DUONG": Color("#2f7fd9"), "DO": Color("#e2413f"), "VANG": Color("#f2c935"),
+	"XANH_LA": Color("#2fb35a"), "XANH_DUONG": Color("#2f7fd9"), "DO": Color("#e2413f"), "VANG": Color("#f2c935"), "NGOC": Color("#14b8a6"),
 }
-## Biểu tượng ô đặc biệt: 4 ô Cơ Hội gần 4 góc, 1 ô Thuế, bến xe/ga, bãi biển
-const ICONS := {2: "icon_2", 12: "icon_17", 22: "icon_2", 32: "icon_17", 38: "money", 5: "icon_5", 15: "icon_15", 25: "icon_25",
+## Biểu tượng ô đặc biệt: 4 ô Cơ Hội gần 4 góc, 1 ô Thuế, bãi biển
+const ICONS := {2: "icon_2", 12: "icon_17", 22: "icon_2", 32: "icon_17", 38: "money",
 	7: "beach", 17: "beach", 24: "beach", 33: "beach"}
 const HOUSE_TEX := ["", "house_lv1", "house_lv2", "house_lv3", "house_tower"]
 const SLOTS := [Vector2(-26, -6), Vector2(22, -10), Vector2(-6, 14), Vector2(30, 12)]
@@ -249,7 +249,7 @@ func _build_tile(i: int) -> void:
 	shade.visible = false
 	decor.add_child(shade)
 	tile_shade.append(shade)
-	# Biểu tượng (chỉ ô đặc biệt / bến xe / biển; ô thành phố để trống cho gọn, nhà mọc lên khi mua)
+	# Biểu tượng (chỉ ô đặc biệt / biển; ô thành phố để trống cho gọn, nhà mọc lên khi mua)
 	var icon: String = ICONS.get(i, "")
 	if icon != "":
 		if icon == "beach":
@@ -449,7 +449,7 @@ static func short_name(def: Dictionary) -> String:
 		n = n.substr(6)
 	elif n.begins_with("Phố ") and not n.begins_with("Phố Cổ"):
 		n = n.substr(4)
-	const SHORT := {"Biển Vũng Tàu": "Vũng Tàu", "Biển Mỹ Khê": "Mỹ Khê", "Biển Phú Quốc": "Phú Quốc", "Biển Sầm Sơn": "Sầm Sơn", "Bến Xe Miền Đông": "BX Miền Đông", "Bến Xe Mỹ Đình": "BX Mỹ Đình", "Nhà Thờ Đức Bà": "Nhà Thờ Đức Bà",
+	const SHORT := {"Biển Vũng Tàu": "Vũng Tàu", "Biển Mỹ Khê": "Mỹ Khê", "Biển Phú Quốc": "Phú Quốc", "Biển Sầm Sơn": "Sầm Sơn", "Nhà Thờ Đức Bà": "Nhà Thờ Đức Bà",
 		"Phố Cổ Hội An": "Hội An"}
 	n = SHORT.get(n, n)
 	return n.to_upper()

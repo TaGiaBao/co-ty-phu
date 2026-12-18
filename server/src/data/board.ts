@@ -2,7 +2,7 @@
 // Sửa file này để đổi tên ô/giá; client nhận danh sách qua message "board".
 
 export type TileKind =
-  | "GO" | "PROPERTY" | "TRANSPORT" | "TAX"
+  | "GO" | "PROPERTY" | "TAX"
   | "CO_HOI" | "KHI_TUONG" | "JAIL" | "GO_TO_JAIL" | "FREE" | "TRAVEL" | "BEACH" | "STADIUM";
 
 export interface TileDef {
@@ -26,9 +26,9 @@ const K = 1000;
 
 /**
  * Giá thành phố tăng dần theo chiều kim đồng hồ (thứ tự 0 → 39), từ 600k tới 4tr.
- * Tiền thuê & phí xây suy ra từ thứ hạng k (0..23) để mọi ô sau luôn đắt hơn ô trước.
+ * Tiền thuê & phí xây suy ra từ thứ hạng k (0..26) để mọi ô sau luôn đắt hơn ô trước.
  */
-const CITY_COUNT = 24;
+const CITY_COUNT = 27;
 /** Hệ số tiền thuê toàn bàn (cân bằng tốc độ ván — xem tools/balance_sim.ts) */
 const RENT_SCALE = Number(process.env.CTP_RENT_SCALE ?? 1.3);
 let cityRank = 0;
@@ -58,7 +58,7 @@ export const BOARD: TileDef[] = [
   { index: 2, kind: "CO_HOI", name: "Cơ Hội" },
   p(3, "Đường Đồng Khởi", "HONG"),
   p(4, "Đường Nguyễn Trãi", "HONG"),
-  { index: 5, kind: "TRANSPORT", name: "Bến Xe Miền Đông", price: 2000 * K, rent: [250 * K] },
+  p(5, "Dinh Độc Lập", "NGOC"), // nhóm danh thắng ba miền: 5, 15, 25
   p(6, "Đường Lê Lợi", "CAM"),
   beach(7, "Biển Vũng Tàu"),
   p(8, "Đường Phạm Ngũ Lão", "CAM"),
@@ -68,7 +68,7 @@ export const BOARD: TileDef[] = [
   { index: 12, kind: "CO_HOI", name: "Cơ Hội" },
   p(13, "Đường Trần Phú (Nha Trang)", "NAU"),
   p(14, "Đường Hùng Vương (Huế)", "NAU"),
-  { index: 15, kind: "TRANSPORT", name: "Ga Đà Nẵng", price: 2000 * K, rent: [250 * K] },
+  p(15, "Cầu Rồng", "NGOC"),
   p(16, "Phố Cổ Hội An", "TIM"),
   beach(17, "Biển Mỹ Khê"),
   p(18, "Đại Nội Huế", "TIM"),
@@ -78,7 +78,7 @@ export const BOARD: TileDef[] = [
   { index: 22, kind: "CO_HOI", name: "Cơ Hội" },
   p(23, "Đường Nguyễn Du", "XANH_LA"),
   beach(24, "Biển Sầm Sơn"),
-  { index: 25, kind: "TRANSPORT", name: "Bến Xe Mỹ Đình", price: 2000 * K, rent: [250 * K] },
+  p(25, "Văn Miếu", "NGOC"),
   p(26, "Phố Hàng Ngang", "XANH_LA"),
   p(27, "Phố Hàng Đào", "XANH_DUONG"),
   p(28, "Phố Hàng Gai", "XANH_DUONG"),

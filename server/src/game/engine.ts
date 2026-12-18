@@ -3,7 +3,7 @@
 import { BOARD, BOARD_SIZE, FIRST_BUILD_LEVEL, JAIL_INDEX, STADIUM_INDEX, TAKEOVER_LAP, LEVEL_NAMES, MAX_HOUSE_LEVEL, MAX_LEVEL, RULES, SIDES, TRAVEL_INDEX, groupTiles, investedValue, levelCost, levelName, maxLevelOf, type TileDef } from "../data/board.ts";
 import { CARDS, type CardDef } from "../data/cards.ts";
 import { ITEMS, ITEM_IDS, type ItemId } from "../data/items.ts";
-import { FLOODED_TILES, HARVEST_SALARY_MULTIPLIER, HEAT_BEACH_MULTIPLIER, TRAFFIC_TRANSPORT_MULTIPLIER, WEATHER_NAMES, type WeatherType } from "../data/weather.ts";
+import { FLOODED_TILES, HARVEST_SALARY_MULTIPLIER, HEAT_BEACH_MULTIPLIER, WEATHER_NAMES, type WeatherType } from "../data/weather.ts";
 import { HookBus, registerDefaultHooks } from "./hooks.ts";
 import { shuffle } from "./rng.ts";
 import { PLAYER_COLORS } from "./types.ts";
@@ -333,7 +333,9 @@ export class GameEngine {
         this.version++;
         return OK;
       }
-      this.canRollAgain = true;
+      // kẹt xe: tung đôi cũng không nhích thêm được
+      if (this.weather.type === "KET_XE") this.log(p, "Tung đôi nhưng kẹt xe, không được đi tiếp", "WEATHER");
+      else this.canRollAgain = true;
     }
 
     const roll = this.hooks.run("onBeforeRoll", { player: p, steps: d1 + d2, floodSlowed: false }, this);
@@ -438,8 +440,7 @@ export class GameEngine {
     const t = this.tiles[i];
     switch (d.kind) {
       case "PROPERTY":
-      case "BEACH":
-      case "TRANSPORT": {
+      case "BEACH": {
         if (!t.owner) {
           this.offer = { kind: "BUY", tile: i, startLevel: 0 };
           return;
@@ -516,7 +517,6 @@ export class GameEngine {
   weatherRentFactor(i: number): number {
     const kind = BOARD[i].kind;
     switch (this.weather.type) {
-      case "KET_XE": return kind === "TRANSPORT" ? TRAFFIC_TRANSPORT_MULTIPLIER : 1;
       case "NANG_NONG": return kind === "BEACH" ? HEAT_BEACH_MULTIPLIER : 1;
       case "TRIEU_CUONG": return i >= FLOODED_TILES[0] && i <= FLOODED_TILES[1] ? 0 : 1;
       default: return 1;
@@ -533,13 +533,9 @@ export class GameEngine {
       const fest = t.festival > 0 ? t.festival : 1;
       return d.rent![t.level] * group * fest;
     }
-    if (d.kind === "BEACH") {
-      const count = BOARD.filter((b) => b.kind === "BEACH" && this.tiles[b.index].owner === owner).length;
-      return d.rent![t.level] * 2 ** (count - 1) * (t.festival > 0 ? t.festival : 1);
-    }
-    // bến xe / ga
-    const count = BOARD.filter((b) => b.kind === "TRANSPORT" && this.tiles[b.index].owner === owner).length;
-    return d.rent![0] * 2 ** (count - 1);
+    // bãi biển
+    const count = BOARD.filter((b) => b.kind === "BEACH" && this.tiles[b.index].owner === owner).length;
+    return d.rent![t.level] * 2 ** (count - 1) * (t.festival > 0 ? t.festival : 1);
   }
 
   // ================= Thẻ bài (onCardExecute) =================
@@ -1049,7 +1045,7 @@ export class GameEngine {
     this.finishGame(alive[0]?.id ?? null, "NET_WORTH", alive.map((p) => p.id));
   }
 
-  /** Thắng độc quyền: 3 cụm màu, trọn một cạnh bàn, hoặc cả 3 bến xe/ga */
+  /** Thắng độc quyền: 3 cụm màu, trọn một cạnh bàn, hoặc cả 4 bãi biển */
   monopolyOf(playerId: string): WinReason | null {
     const owns = (i: number) => this.tiles[i].owner === playerId;
     const groups = [...new Set(BOARD.filter((b) => b.group).map((b) => b.group!))];
@@ -1058,7 +1054,6 @@ export class GameEngine {
       const buyable = BOARD.slice(a, b + 1).filter((d) => d.price);
       if (buyable.every((d) => owns(d.index))) return "MONOPOLY_SIDE";
     }
-    if (BOARD.filter((b) => b.kind === "TRANSPORT").every((b) => owns(b.index))) return "MONOPOLY_TRANSPORT";
     if (BOARD.filter((b) => b.kind === "BEACH").every((b) => owns(b.index))) return "MONOPOLY_BEACH";
     return null;
   }
@@ -1068,7 +1063,7 @@ export class GameEngine {
     const reason = this.monopolyOf(p.id);
     if (!reason) return;
     const others = this.activePlayers().filter((o) => o.id !== p.id).sort((a, b) => this.netWorth(b) - this.netWorth(a));
-    const label = { MONOPOLY_GROUPS: "độc quyền 3 cụm màu", MONOPOLY_SIDE: "độc quyền trọn một hàng", MONOPOLY_TRANSPORT: "độc quyền 3 bến xe", MONOPOLY_BEACH: "độc quyền 4 bãi biển" }[reason as "MONOPOLY_SIDE"];
+    const label = { MONOPOLY_GROUPS: "độc quyền 3 cụm màu", MONOPOLY_SIDE: "độc quyền trọn một hàng", MONOPOLY_BEACH: "độc quyền 4 bãi biển" }[reason as "MONOPOLY_SIDE"];
     this.log(p, `THẮNG ĐỘC QUYỀN — ${label}!`, "SYSTEM");
     this.finishGame(p.id, reason, [p.id, ...others.map((o) => o.id)]);
   }

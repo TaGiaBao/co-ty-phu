@@ -20,7 +20,7 @@ function reserve(e: GameEngine, id: string): number {
 
 /** Ô này giúp mình gom đủ cụm màu? */
 function completesGroup(e: GameEngine, id: string, tile: number): boolean {
-  if (BOARD[tile].kind === "BEACH" || BOARD[tile].kind === "TRANSPORT") {
+  if (BOARD[tile].kind === "BEACH") {
     const k = BOARD[tile].kind;
     return BOARD.filter((b) => b.kind === k && b.index !== tile).every((b) => e.tiles[b.index].owner === id);
   }
@@ -31,7 +31,7 @@ function completesGroup(e: GameEngine, id: string, tile: number): boolean {
 
 /** Đối thủ nào đang sắp gom đủ cụm nhờ ô này (chỉ thiếu đúng ô này)? */
 function blocksOpponent(e: GameEngine, id: string, tile: number): boolean {
-  if (BOARD[tile].kind === "BEACH" || BOARD[tile].kind === "TRANSPORT") {
+  if (BOARD[tile].kind === "BEACH") {
     const k = BOARD[tile].kind;
     const others = BOARD.filter((b) => b.kind === k && b.index !== tile).map((b) => e.tiles[b.index].owner);
     return others.every((o) => o && o !== id && o === others[0]);

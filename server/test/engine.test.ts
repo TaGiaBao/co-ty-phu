@@ -331,21 +331,13 @@ describe("Luật kiểu ZingPlay", () => {
     expect(e.winReason).toBe("MONOPOLY_GROUPS");
   });
 
-  it("Thắng độc quyền trọn một hàng / 4 bến bãi", () => {
+  it("Thắng độc quyền trọn một hàng", () => {
     const { e, rng, a } = setup();
     for (const i of [1, 4, 5, 6, 7, 8, 9]) e.tiles[i].owner = a.id;
     rng.push(1, 2);
     e.roll(a.id);
     e.buy(a.id);
     expect(e.winReason).toBe("MONOPOLY_SIDE");
-
-    const s2 = setup();
-    for (const i of [15, 25]) s2.e.tiles[i].owner = s2.a.id;
-    s2.a.tileIndex = 2;
-    s2.rng.push(1, 2); // → 5
-    s2.e.roll(s2.a.id);
-    s2.e.buy(s2.a.id);
-    expect(s2.e.winReason).toBe("MONOPOLY_TRANSPORT");
   });
 
   it("thiếu tiền → LIQUIDATE → thế chấp trả nợ → ACTION", () => {
@@ -355,7 +347,8 @@ describe("Luật kiểu ZingPlay", () => {
     const rent = BOARD[39].rent![3];
     e.tiles[5].owner = a.id;
     e.tiles[15].owner = a.id;
-    a.money = rent - 500_000; // thiếu 500k, thế chấp Bến Xe (+1tr) là đủ
+    const pawn = Math.floor(BOARD[5].price! * RULES.mortgageRate);
+    a.money = rent - pawn; // thiếu đúng số tiền thế chấp ô 5
     const start = a.money;
     a.tileIndex = 36;
     rng.push(1, 2);
@@ -366,7 +359,7 @@ describe("Luật kiểu ZingPlay", () => {
     expect(e.mortgage(a.id, 5).ok).toBe(true);
     expect(e.phase).toBe("ACTION");
     expect(b.money).toBe(RULES.startMoney + rent);
-    expect(a.money).toBe(start + 1_000_000 - rent);
+    expect(a.money).toBe(start + pawn - rent);
   });
 
   it("phá sản → tài sản về chủ nợ, còn 1 người thì GAME_OVER", () => {
@@ -428,16 +421,20 @@ describe("Hook: vật phẩm & thời tiết", () => {
     expect(a.tileIndex).toBe(3);
   });
 
-  it("Kẹt xe nhân đôi phí Bến Xe/Sân Bay; Quạt nan xua tan", () => {
-    const { e, rng, a, b } = setup();
-    e.tiles[5].owner = b.id;
+  it("Kẹt xe: tung đôi không được đi tiếp; Quạt nan xua tan thì lại được", () => {
+    const { e, rng, a } = setup();
     e.weather = { type: "KET_XE", rounds: 3 };
-    rng.push(2, 3);
+    rng.push(2, 2); // → 4
     e.roll(a.id);
-    expect(b.money).toBe(RULES.startMoney + 500_000);
+    expect(e.canRollAgain).toBe(false);
     a.items = ["QUAT_NAN"];
     expect(e.useItem(a.id, "QUAT_NAN").ok).toBe(true);
     expect(e.weather.type).toBe("NONE");
+    a.tileIndex = 0;
+    e.phase = "AWAIT_ROLL";
+    rng.push(2, 2);
+    e.roll(a.id);
+    expect(e.canRollAgain).toBe(true);
   });
 
   it("Thời tiết hết hạn sau số vòng", () => {
@@ -562,8 +559,8 @@ describe("Bàn cờ & thẻ Khí Tượng", () => {
   it("một ô Thuế ở 38, mỗi góc một ô Cơ Hội", () => {
     expect(BOARD.filter((b) => b.kind === "TAX").map((b) => b.index)).toEqual([38]);
     expect(BOARD.filter((b) => b.kind === "CO_HOI").map((b) => b.index)).toEqual([2, 12, 22, 32]);
-    // ngoài bến xe/ga và bãi biển, ô mua được nào cũng xây nhà được; mỗi nhóm màu đúng 3 ô
-    expect(BOARD.filter((b) => b.price && !["TRANSPORT", "BEACH"].includes(b.kind)).every((b) => b.kind === "PROPERTY" && b.rent!.length === 5)).toBe(true);
+    // ngoài bãi biển, ô mua được nào cũng xây nhà được; mỗi nhóm màu đúng 3 ô
+    expect(BOARD.filter((b) => b.price && b.kind !== "BEACH").every((b) => b.kind === "PROPERTY" && b.rent!.length === 5)).toBe(true);
     for (const g of new Set(BOARD.flatMap((b) => b.group ?? []))) expect(BOARD.filter((b) => b.group === g).length).toBe(3);
     expect(BOARD.map((b) => b.index)).toEqual(BOARD.map((_, i) => i));
   });

@@ -67,7 +67,7 @@ export const CARDS: CardDef[] = [
 
   // ---------- KHÍ TƯỢNG (mỗi thẻ một tác dụng riêng) ----------
   { id: "MUA_NGAP", deck: "KHI_TUONG", title: "Mưa ngập lụt", memeText: "Nước ngập tới yên xe, đi chậm lại!", desc: "3 vòng: mọi người chỉ đi nửa số bước", art: "card_back_khi_tuong", effect: { type: "WEATHER", weather: "MUA_NGAP_LUT", rounds: 3 } },
-  { id: "KET_XE", deck: "KHI_TUONG", title: "Kẹt xe giờ cao điểm", memeText: "Nhích từng centimet...", desc: "3 vòng: tiền thuê bến xe, nhà ga ×2", art: "card_ket_xe", effect: { type: "WEATHER", weather: "KET_XE", rounds: 3 } },
+  { id: "KET_XE", deck: "KHI_TUONG", title: "Kẹt xe giờ cao điểm", memeText: "Nhích từng centimet...", desc: "3 vòng: tung đôi không được đi tiếp", art: "card_ket_xe", effect: { type: "WEATHER", weather: "KET_XE", rounds: 3 } },
   { id: "NANG_NONG", deck: "KHI_TUONG", title: "Nắng nóng 40 độ", memeText: "Cả phố đổ xô ra biển!", desc: "3 vòng: tiền thuê bãi biển ×3", art: "card_back_khi_tuong", effect: { type: "WEATHER", weather: "NANG_NONG", rounds: 3 } },
   { id: "SUONG_MU", deck: "KHI_TUONG", title: "Sương mù dày đặc", memeText: "Không thấy đường mà ký giấy tờ!", desc: "2 vòng: không ai được mua lại đất của nhau", art: "card_back_khi_tuong", effect: { type: "WEATHER", weather: "SUONG_MU", rounds: 2 } },
   { id: "MUA_THUAN", deck: "KHI_TUONG", title: "Mưa thuận gió hòa", memeText: "Được mùa, cả làng ăn mừng!", desc: "3 vòng: lương qua Xuất Phát ×2", art: "card_back_khi_tuong", effect: { type: "WEATHER", weather: "MUA_THUAN", rounds: 3 } },

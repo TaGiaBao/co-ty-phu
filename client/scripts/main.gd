@@ -785,8 +785,6 @@ func _property_card(i: int, parent: Control) -> void:
 		parent.add_child(_ink("🚩 Cắm cờ: thuê %s   •   🏖 Cắm ô dù: thuê %s\nMỗi bãi biển có thêm: thuê ×2 (đủ 4 bãi là THẮNG LUÔN)." % [Game.fmt_short(rb[0]), Game.fmt_short(rb[mini(1, rb.size() - 1)])], 14, C_INK, true))
 		if t.get("owner"):
 			parent.add_child(_ink("▶ Đang: " + _level_name(i, int(t.get("level", 0))), 14, Color("#0369a1"), true))
-	elif kind == "TRANSPORT":
-		parent.add_child(_ink("Thuê: 250k / 500k / 1tr theo số bến xe, ga cùng chủ (có đủ 3 là thắng độc quyền).\nKẹt xe giờ cao điểm: phí ×2.", 14, C_INK, true))
 	elif kind == "TAX":
 		if d.has("taxRate"):
 			parent.add_child(_ink("Nộp %d%% tổng tài sản (tối thiểu %s)" % [int(d["taxRate"] * 100), Game.fmt_short(d["tax"])], 16, Color("#b91c1c"), true))
@@ -1265,7 +1263,7 @@ const RULES_TEXT := """• Bắt đầu với 15 triệu; người đi sau đư�
 • SÂN VẬN ĐỘNG TRỐNG ĐỒNG: tổ chức lễ hội ×3; tổ chức lại cùng thành phố ×4 → ×6 → ×10 → ×20.
 • SÂN BAY QUỐC TẾ: lượt sau bay tới ô bất kỳ. THUẾ (1 ô): nộp 10% tổng tài sản.
 • CƠ HỘI (4 ô, mỗi góc 1 ô): rút thẻ Cơ Hội hoặc thẻ KHÍ TƯỢNG. Mỗi thẻ khí tượng một tác dụng: ngập lụt, kẹt xe, nắng nóng, sương mù, mưa thuận, triều cường, bão, mưa đá, sấm sét, gió mùa, trời quang.
-• THẮNG ĐỘC QUYỀN ngay khi sở hữu: 3 cụm màu, HOẶC trọn một hàng, HOẶC cả 3 bến xe/ga, HOẶC cả 4 bãi biển (mỗi dãy 1 bãi).
+• THẮNG ĐỘC QUYỀN ngay khi sở hữu: 3 cụm màu, HOẶC trọn một hàng, HOẶC cả 4 bãi biển (mỗi dãy 1 bãi).
 • Tung đôi được tung tiếp; 3 lần đôi liên tiếp vào tù. Ra tù: tung đôi, nộp 500k, hoặc dùng Chìa khóa.
 • Thiếu tiền: bán nhà, thế chấp đất để trả; không trả được thì phá sản. Hết 30 vòng: ai giàu nhất thắng.
 • Rê chuột lên ô để xem chủ, mức thuê, lễ hội. Nhấn vào ô để xem chi tiết."""
@@ -1900,7 +1898,6 @@ func _show_game_over(s: Dictionary) -> void:
 		v.add_child(pic)
 		v.add_child(_ink("%s LÀ TỶ PHÚ!" % w["name"], 26, Color("#b45309"), true))
 		var why := {"MONOPOLY_GROUPS": "Thắng ĐỘC QUYỀN: sở hữu trọn 3 cụm màu!", "MONOPOLY_SIDE": "Thắng ĐỘC QUYỀN: sở hữu trọn một hàng!",
-			"MONOPOLY_TRANSPORT": "Thắng ĐỘC QUYỀN: sở hữu cả 3 bến xe, ga!",
 			"MONOPOLY_BEACH": "Thắng ĐỘC QUYỀN DU LỊCH: sở hữu cả 4 bãi biển!", "LAST_STANDING": "Mọi đối thủ đã phá sản.",
 			"NET_WORTH": "Hết số vòng — giàu nhất bàn."}
 		v.add_child(_ink(why.get(s.get("winReason", ""), ""), 16, Color("#be185d"), true))

@@ -42,7 +42,7 @@ export function registerDefaultHooks(bus: HookBus) {
     }
   });
 
-  // ---- Thời tiết: kẹt xe (bến xe, ga), nắng nóng (bãi biển), triều cường (miễn thuê hàng phố ngập)
+  // ---- Thời tiết: nắng nóng (bãi biển), triều cường (miễn thuê hàng phố ngập)
   bus.on("onCalculateFee", (ctx, e) => {
     ctx.fee *= e.weatherRentFactor(ctx.tileIndex);
   });
