@@ -7,8 +7,20 @@ import { WEATHER_NAMES } from "../data/weather.ts";
 import { GameEngine } from "../game/engine.ts";
 import { botStep, BOT_NAMES } from "../game/bot.ts";
 import { cryptoRng } from "../game/rng.ts";
-import { CHARACTERS, type ActionResult, type CharacterId, type Phase, type Rng } from "../game/types.ts";
+import { CHARACTERS, type ActionResult, type CharacterId, type GameEvent, type Phase, type Rng } from "../game/types.ts";
 import { GameState, PlayerSchema, TileSchema } from "./GameState.ts";
+
+/** Thời gian client diễn một loạt sự kiện: lăn xúc xắc, quân nhảy từng ô, lật thẻ (khớp client/scripts/board.gd, main.gd) */
+export function animationMs(events: GameEvent[]): number {
+  const hops = (n: number) => n * Math.min(280, Math.max(170, 300 - n * 12)) * 1.25;
+  let ms = 0;
+  for (const ev of events) {
+    if (ev.type === "dice_result") ms += (ev.payload.d1 > 0 ? 1_000 : 100) + hops(ev.payload.pathTiles.length);
+    else if (ev.type === "move") ms += ev.payload.teleport ? 500 : hops(ev.payload.pathTiles.length);
+    else if (ev.type === "card_drawn") ms += 3_000;
+  }
+  return Math.round(ms);
+}
 
 type Delayed = ReturnType<Room["clock"]["setTimeout"]>;
 
@@ -23,8 +35,10 @@ export interface GameRoomOptions {
 export const ROOM_CONFIG = {
   /** Thời gian chờ mỗi pha của người thật (ms) trước khi server tự xử lý */
   phaseTimeout: { AWAIT_ROLL: 25_000, ACTION: 30_000, LIQUIDATE: 45_000 } as Partial<Record<Phase, number>>,
-  /** Độ trễ giữa các bước của Bot để client kịp diễn hoạt */
-  botDelay: { AWAIT_ROLL: 1_400, ACTION: 900, LIQUIDATE: 700 } as Partial<Record<Phase, number>>,
+  /** Bot "nghĩ" bao lâu trước mỗi bước, tính từ lúc quân đã đi xong và thẻ đã lật xong (xem animationMs) */
+  botDelay: { AWAIT_ROLL: 1_600, ACTION: 1_200, LIQUIDATE: 900 } as Partial<Record<Phase, number>>,
+  /** Hệ số thời gian chờ hoạt cảnh (test đặt 0 để chạy nhanh) */
+  animScale: 1,
   reconnectSeconds: 30,
   rng: cryptoRng as Rng,
   maxRounds: RULES.maxRounds,
@@ -40,6 +54,8 @@ export class GameRoom extends Room<{ state: GameState; metadata: { code: string 
   private timer?: Delayed;
   private timerVersion = -1;
   private botSeq = 0;
+  /** Thời điểm client diễn xong mọi thứ đã phát — trước đó Bot không đi tiếp, đồng hồ người chơi chưa chạy */
+  private busyUntil = 0;
   private persisted = false;
 
   onCreate(options: GameRoomOptions = {}) {
@@ -214,7 +230,9 @@ export class GameRoom extends Room<{ state: GameState; metadata: { code: string 
 
   /** Phát sự kiện → đồng bộ Schema → gửi snapshot riêng từng client → đặt đồng hồ lượt */
   flush() {
-    for (const ev of this.engine.drainEvents()) this.broadcast(ev.type, ev.payload);
+    const events = this.engine.drainEvents();
+    for (const ev of events) this.broadcast(ev.type, ev.payload);
+    this.busyUntil = Math.max(this.busyUntil, Date.now()) + animationMs(events) * ROOM_CONFIG.animScale;
     this.scheduleNext();
     this.syncSchema();
     for (const client of this.clients) this.sendSnapshot(client);
@@ -241,7 +259,8 @@ export class GameRoom extends Room<{ state: GameState; metadata: { code: string 
     if (!p || !["AWAIT_ROLL", "ACTION", "LIQUIDATE"].includes(phase)) return;
 
     const auto = p.isBot || p.isAutoPilot;
-    const delay = auto ? ROOM_CONFIG.botDelay[phase] ?? 1000 : ROOM_CONFIG.phaseTimeout[phase] ?? 30_000;
+    const think = auto ? ROOM_CONFIG.botDelay[phase] ?? 1000 : ROOM_CONFIG.phaseTimeout[phase] ?? 30_000;
+    const delay = think + Math.max(0, this.busyUntil - Date.now());
     if (!auto) this.state.turnDeadline = Date.now() + delay;
     this.timer = this.clock.setTimeout(() => {
       const did = botStep(e, auto ? "bot" : "timeout");

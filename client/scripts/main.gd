@@ -448,6 +448,9 @@ func _refresh_corners(players: Array, s: Dictionary) -> void:
 		if prev_money.has(id) and prev_money[id] != p["money"]:
 			var delta: float = p["money"] - prev_money[id]
 			_float_money(c, delta)
+			# tiền của mình vào/ra (mua đất, xây nhà đã có tiếng riêng)
+			if id == Game.my_id and not (Sound.recent("buy") or Sound.recent("build")):
+				Sound.play("gain" if delta > 0 else "loss")
 			(gainers if delta > 0 else losers).append([c.position + Vector2(130, 50), absf(delta)])
 		prev_money[id] = p["money"]
 		if current:
@@ -1236,6 +1239,7 @@ func _open_modal(kind: String) -> void:
 			var cont := UIKit.button("TIẾP TỤC CHƠI", Color("#16a34a"), 16)
 			cont.pressed.connect(_close_modal)
 			v.add_child(cont)
+			v.add_child(Sound.toggle_row(14))
 			var rules := UIKit.button("LUẬT CHƠI", Color("#1d4ed8"), 16)
 			rules.pressed.connect(_open_modal.bind("rules"))
 			v.add_child(rules)
@@ -1298,6 +1302,7 @@ func _on_event(type: String, d: Variant) -> void:
 			_toast(d.get("text", ""), d.get("kind", "info"))
 		"action_result":
 			if not d.get("ok", true) and d.get("reason", "") != "":
+				Sound.play("error")
 				_toast(d["reason"], "bad")
 		"chat":
 			_toast("%s: %s" % [d["name"], d["text"]], "info")
@@ -1337,6 +1342,7 @@ func _show_card(d: Dictionary) -> void:
 		card_popup.queue_free()
 	tile_tip.visible = false
 	var is_co_hoi: bool = d.get("deckType") == "CO_HOI"
+	Sound.play("card")
 	var root := Control.new()
 	root.z_index = 85
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -1455,7 +1461,10 @@ func _show_card(d: Dictionary) -> void:
 	tw.tween_property(holder, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	tw.tween_interval(0.35)
 	tw.tween_property(holder, "scale:x", 0.0, 0.15)
-	tw.tween_callback(func(): back.visible = false; p.visible = true)
+	tw.tween_callback(func():
+		back.visible = false
+		p.visible = true
+		Sound.play("chance" if is_co_hoi else "thunder"))
 	tw.tween_property(holder, "scale:x", 1.0, 0.15)
 	tw.tween_interval(3.0)
 	tw.tween_property(root, "modulate:a", 0.0, 0.4)
@@ -1651,6 +1660,7 @@ func _shake(amount: float) -> void:
 ## Hai viên xúc xắc lớn bay từ góc người chơi ra giữa bàn, xoay, nảy rồi hiện tổng
 func _throw_dice(d1: int, d2: int, pid: String) -> void:
 	var players: Array = Game.snap.get("players", [])
+	Sound.play("dice")
 	var idx := 0
 	for i in players.size():
 		if players[i]["id"] == pid:
@@ -1692,12 +1702,14 @@ func _throw_dice(d1: int, d2: int, pid: String) -> void:
 
 
 ## Banner sự kiện lớn giữa màn hình: phóng ra, tia sáng xoay, vệt sáng quét
-func _banner(title: String, sub: String, color: Color) -> void:
+func _banner(title: String, sub: String, color: Color, snd := "") -> void:
 	var now := Time.get_ticks_msec() / 1000.0
 	var wait := maxf(0.0, banner_free_at - now)
 	banner_free_at = now + wait + 1.5
 	if wait > 0.0:
 		await get_tree().create_timer(wait).timeout
+	if snd != "":
+		Sound.play(snd)
 	var root := Control.new()
 	root.z_index = 88
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -1754,13 +1766,13 @@ func _detect_moments(a: Dictionary, b: Dictionary) -> void:
 			continue
 		var col: Color = player_colors.get(p["id"], Color("#f59e0b"))
 		if p.get("isBankrupt") and not o.get("isBankrupt"):
-			_banner("PHÁ SẢN!", p["name"], Color("#dc2626"))
+			_banner("PHÁ SẢN!", p["name"], Color("#dc2626"), "bankrupt")
 			_shake(1.0)
 		elif p.get("inJail") and not o.get("inJail"):
-			_banner("VÀO TÙ!", p["name"] + " bị tạm giữ", Color("#4f46e5"))
+			_banner("VÀO TÙ!", p["name"] + " bị tạm giữ", Color("#4f46e5"), "jail")
 			_shake(0.6)
 		if p.get("travelPending") and not o.get("travelPending"):
-			_banner("DU LỊCH ✈", p["name"] + " được bay tới ô bất kỳ", Color("#0284c7"))
+			_banner("DU LỊCH ✈", p["name"] + " được bay tới ô bất kỳ", Color("#0284c7"), "plane")
 		var loss: float = float(o.get("money", 0)) - float(p.get("money", 0))
 		if loss >= 3_000_000:
 			_shake(0.5)
@@ -1768,6 +1780,9 @@ func _detect_moments(a: Dictionary, b: Dictionary) -> void:
 			_shake(0.2)
 		if col == Color.BLACK:
 			pass
+	# tới lượt mình: báo một tiếng (kể cả khi đang nhìn chỗ khác)
+	if b.get("currentTurn") == Game.my_id and b.get("phase") == "AWAIT_ROLL" and (a.get("currentTurn") != Game.my_id or a.get("phase") == "WAITING"):
+		Sound.play("turn")
 	var ta: Array = a.get("tiles", [])
 	var tb: Array = b.get("tiles", [])
 	for i in mini(ta.size(), tb.size()):
@@ -1775,15 +1790,15 @@ func _detect_moments(a: Dictionary, b: Dictionary) -> void:
 		var y: Dictionary = tb[i]
 		var tname: String = Game.board[i].get("name", "") if i < Game.board.size() else ""
 		if int(y.get("level", 0)) >= 4 and int(x.get("level", 0)) < 4:
-			_banner("LANDMARK!", tname, Color("#d97706"))
+			_banner("LANDMARK!", tname, Color("#d97706"), "landmark")
 			_shake(0.5)
 		var xo = x.get("owner")
 		var yo = y.get("owner")
 		if xo != null and xo != "" and yo != null and yo != "" and xo != yo and not Game.player(xo).get("isBankrupt", false):
-			_banner("MUA LẠI!", "%s chiếm %s" % [Game.player(yo).get("name", "?"), tname], Color("#db2777"))
+			_banner("MUA LẠI!", "%s chiếm %s" % [Game.player(yo).get("name", "?"), tname], Color("#db2777"), "takeover")
 			_shake(0.4)
 		if int(y.get("festival", 0)) > int(x.get("festival", 0)):
-			_banner("LỄ HỘI ×%d! 🎉" % int(y["festival"]), tname, Color("#c026d3") if int(y["festival"]) < 10 else Color("#dc2626"))
+			_banner("LỄ HỘI ×%d! 🎉" % int(y["festival"]), tname, Color("#c026d3") if int(y["festival"]) < 10 else Color("#dc2626"), "festival")
 
 
 # ======================= Ô đất & vật phẩm =======================
@@ -1888,6 +1903,7 @@ func _show_game_over(s: Dictionary) -> void:
 	_close_modal()
 	var vp := get_viewport_rect().size
 	FX.confetti(self, vp.x, 180)
+	Sound.play("win")
 	FX.fireworks_show(self, Vector2(vp.x * 0.5, vp.y * 0.3), Vector2(vp.x * 0.35, 80), 9)
 	var w := Game.player(s.get("winnerId", ""))
 	var v := _dialog(modal_layer, "🏆 KẾT THÚC VÁN", Color("#d97706"), 460)
@@ -1914,6 +1930,7 @@ func _show_game_over(s: Dictionary) -> void:
 
 func _leave_room() -> void:
 	Game.net.leave()
+	Sound.rain(false)
 	Game.clear_session()
 	Game.snap = {}
 	get_tree().change_scene_to_file("res://scenes/Lobby.tscn")

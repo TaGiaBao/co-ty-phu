@@ -153,6 +153,11 @@ func _ready() -> void:
 		v.add_child(rejoin)
 		buttons.append(rejoin)
 
+	# bật/tắt tiếng ở góc trên trái, không chiếm chỗ trong bảng
+	var snd := Sound.toggle_row(12)
+	snd.position = Vector2(14, 12)
+	add_child(snd)
+
 	var row3 := HBoxContainer.new()
 	row3.alignment = BoxContainer.ALIGNMENT_CENTER
 	v.add_child(row3)

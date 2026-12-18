@@ -856,8 +856,12 @@ func apply_snapshot(snap: Dictionary, player_colors: Dictionary) -> void:
 		var owner_s: String = str(oid) if oid != null else ""
 		if not first:
 			if lv > int(_prev_level.get(i, 0)):
+				if lv < 4:
+					Sound.play("build")  # Landmark có nhạc hiệu riêng ở banner
 				_pop_house(tile_mark[i] if is_beach else tile_house[i], lv, player_colors.get(oid, Color.WHITE))
 			elif owner_s != "" and owner_s != _prev_owner.get(i, ""):
+				if str(_prev_owner.get(i, "")) == "":
+					Sound.play("buy")
 				if tile_mark.has(i) and tile_mark[i].visible:
 					_pop_house(tile_mark[i], 1, player_colors.get(oid, Color.WHITE))
 				FX.sparkle(decor, tile_point(i, 0.5, 0.55), player_colors.get(oid, Color.WHITE), 22)
@@ -1106,6 +1110,7 @@ func _walk(id: String, path: Array, teleport: bool) -> void:
 		var pre := body.create_tween()
 		pre.tween_property(body, "scale", Vector2(1.12, 0.84), step_t * 0.22).set_ease(Tween.EASE_OUT)
 		await pre.finished
+		Sound.play("hop", 1.0 + minf(k, 10) * 0.035)  # cao dần theo từng bước
 		# bay vòng cung, giãn người lúc bay
 		var hop := 34.0 + minf(18.0, n * 1.5)
 		var tw := pawn.create_tween().set_parallel(true)

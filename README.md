@@ -208,3 +208,13 @@ Các file còn lại bị cắt lỗi (dính mảnh hình bên cạnh, sai nội
 - `render.yaml` là Blueprint cho Render: thư mục gốc `server`, `npm ci --include=dev`, `npm start`, kiểm tra sức khỏe `/health`. Trên render.com chọn **New → Blueprint**, trỏ tới repo này; mỗi lần push nhánh `main` Render tự deploy lại.
 - Bản web tự lấy địa chỉ máy chủ từ chính trang đang mở (`window.location.origin`); bản chạy trên máy vẫn nhập địa chỉ ở ô "Máy chủ".
 - Gói miễn phí của Render ngủ sau ~15 phút không ai vào, lần mở đầu tiên sau đó mất khoảng 30–60 giây để thức dậy.
+
+## Âm thanh
+
+- Toàn bộ tiếng động và nhạc nền được tổng hợp bằng code: `python tools/make_sounds.py` → `client/assets/09_Audio/*.ogg` (tự soạn, không dùng mẫu có sẵn).
+- `client/scripts/sound.gd` (autoload `Sound`): `Sound.play("dice")`, `Sound.rain(true)`; nút bật/tắt **TIẾNG** và **NHẠC** ở góc sảnh và trong MENU, lựa chọn được nhớ. Trên web, nhạc bắt đầu sau lần bấm đầu tiên.
+- Thêm biểu tượng mới trong giao diện thì chạy lại `python tools/build_fonts.py` (phông đóng gói chỉ chứa biểu tượng đang dùng).
+
+## Nhịp độ lượt chơi
+
+- Server ước lượng thời gian client diễn xúc xắc, quân đi, lật thẻ (`animationMs` trong `GameRoom.ts`). Bot chỉ bấm bước tiếp theo khi các hoạt cảnh đã xong, cộng thêm thời gian "nghĩ" (`ROOM_CONFIG.botDelay`). Đồng hồ của người chơi cũng chỉ chạy từ lúc đó.

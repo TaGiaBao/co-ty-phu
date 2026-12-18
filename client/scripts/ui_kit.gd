@@ -225,6 +225,7 @@ static func button(text: String, color := C_GREEN, size := 16, shine := false) -
 	var b := Button.new()
 	b.text = text
 	b.focus_mode = Control.FOCUS_NONE
+	b.pressed.connect(func(): Sound.play("click"))
 	b.add_theme_font_override("font", sign_font())
 	b.add_theme_font_size_override("font_size", size + 2)
 	b.add_theme_color_override("font_color", Color.WHITE)
@@ -326,5 +327,6 @@ static func color_swatch(hex: String, name: String, selected: bool, taken: bool,
 	for fc in ["font_color", "font_hover_color", "font_pressed_color", "font_disabled_color"]:
 		b.add_theme_color_override(fc, Color.WHITE)
 	b.add_theme_font_size_override("font_size", 16)
+	b.pressed.connect(func(): Sound.play("click"))
 	b.pressed.connect(cb)
 	return b

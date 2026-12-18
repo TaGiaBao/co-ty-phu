@@ -10,6 +10,7 @@ config/features=PackedStringArray("4.7")
 [autoload]
 
 Game="*res://scripts/game.gd"
+Sound="*res://scripts/sound.gd"
 
 [display]
 

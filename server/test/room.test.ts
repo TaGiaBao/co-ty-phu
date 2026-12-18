@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { Client, type Room } from "@colyseus/sdk";
 import { createServer } from "../src/app.ts";
-import { ROOM_CONFIG } from "../src/rooms/GameRoom.ts";
+import { animationMs, ROOM_CONFIG } from "../src/rooms/GameRoom.ts";
 
 const PORT = 2599;
 let server: ReturnType<typeof createServer>;
@@ -9,6 +9,7 @@ let server: ReturnType<typeof createServer>;
 beforeAll(async () => {
   ROOM_CONFIG.botDelay = { AWAIT_ROLL: 5, ACTION: 5, LIQUIDATE: 5 };
   ROOM_CONFIG.phaseTimeout = { AWAIT_ROLL: 300, ACTION: 300, LIQUIDATE: 300 };
+  ROOM_CONFIG.animScale = 0;
   ROOM_CONFIG.auditDir = "data/test-matches";
   ROOM_CONFIG.maxRounds = 12;
   server = createServer();
@@ -106,5 +107,31 @@ describe("GameRoom qua WebSocket", () => {
     const over = await waitFor<any>(room, "game_over", () => true, 60_000);
     expect(over.ranking.length).toBe(4);
     await room.leave();
+  }, 70_000);
+
+  it("Bot chờ quân của lượt trước đi xong rồi mới tung tiếp", async () => {
+    ROOM_CONFIG.animScale = 1;
+    try {
+      const client = new Client(`ws://localhost:${PORT}`);
+      const room = await client.joinOrCreate("game", { name: "AFK2", code: "PACE" });
+      quiet(room);
+      await waitFor(room, "snapshot");
+      room.send("add_bot");
+      room.send("add_bot");
+      await waitFor<any>(room, "snapshot", (s) => s.players.length === 3);
+      const log: { at: number; type: string; payload: any }[] = [];
+      for (const type of ["dice_result", "move", "card_drawn"]) room.onMessage(type, (payload: any) => log.push({ at: performance.now(), type, payload }));
+      room.send("start_game");
+      const dice = () => log.filter((x) => x.type === "dice_result");
+      await waitFor<any>(room, "snapshot", () => dice().length >= 4, 60_000);
+      const d = dice();
+      for (let i = 1; i < d.length; i++) {
+        const between = log.filter((x) => x.at >= d[i - 1].at && x.at < d[i].at) as any[];
+        expect(d[i].at - d[i - 1].at).toBeGreaterThan(animationMs(between) - 60);
+      }
+      await room.leave();
+    } finally {
+      ROOM_CONFIG.animScale = 0;
+    }
   }, 70_000);
 });

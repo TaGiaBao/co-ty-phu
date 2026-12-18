@@ -15,6 +15,7 @@ func set_weather(t: String) -> void:
 	if t == type:
 		return
 	type = t
+	Sound.rain(type in RAINY)
 	drops.clear()
 	for v in vehicles:
 		v.queue_free()
