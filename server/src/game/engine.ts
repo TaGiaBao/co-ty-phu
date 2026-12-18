@@ -96,9 +96,9 @@ export class GameEngine {
   }
   /** Cấp cao nhất được xây tới trong lượt xây hiện tại */
   maxBuildLevel(offer: Offer) {
+    if (offer.kind === "BUY") return BOARD[offer.tile].kind === "PROPERTY" ? FIRST_BUILD_LEVEL : 0; // bãi biển: mua chỉ cắm cờ
     if (offer.tile >= 0 && BOARD[offer.tile].kind === "BEACH") return maxLevelOf(BOARD[offer.tile]);
     if (offer.cap !== undefined) return offer.cap;
-    if (offer.kind === "BUY") return FIRST_BUILD_LEVEL;
     return offer.startLevel >= MAX_HOUSE_LEVEL ? MAX_LEVEL : MAX_HOUSE_LEVEL;
   }
   ownsGroup(playerId: string, group: string) {
@@ -720,7 +720,7 @@ export class GameEngine {
     p.money -= d.price!;
     this.tiles[i].owner = p.id;
     // Mua xong được xây nhà ngay trên ô này (tối đa 3 nhà)
-    this.offer = maxLevelOf(d) > 0 ? { kind: "UPGRADE", tile: i, startLevel: 0, cap: d.kind === "BEACH" ? maxLevelOf(d) : FIRST_BUILD_LEVEL } : null;
+    this.offer = d.kind === "PROPERTY" ? { kind: "UPGRADE", tile: i, startLevel: 0, cap: FIRST_BUILD_LEVEL } : null;
     p.mood = "HOORAY";
     this.log(p, `Đã mua ${d.name} giá ${this.fmt(d.price!)}`, "PROPERTY");
     this.checkMonopoly(p);
@@ -789,9 +789,8 @@ export class GameEngine {
     t.festival = 0;
     owner.mood = "SAD";
     p.mood = "HOORAY";
-    // mua lại xong được xây tiếp tới lv3 (bãi biển: ô dù)
-    const cap = d.kind === "BEACH" ? maxLevelOf(d) : MAX_HOUSE_LEVEL;
-    this.offer = t.level < Math.min(cap, maxLevelOf(d)) ? { kind: "UPGRADE", tile: i, startLevel: t.level, cap } : null;
+    // mua lại xong được xây tiếp tới lv3 (bãi biển: lần sau dừng lại mới được cắm ô dù)
+    this.offer = d.kind === "PROPERTY" && t.level < MAX_HOUSE_LEVEL ? { kind: "UPGRADE", tile: i, startLevel: t.level, cap: MAX_HOUSE_LEVEL } : null;
     this.log(p, `Mua lại ${d.name} của ${owner.name} giá ${this.fmt(cost)}`, "PROPERTY");
     this.toast(`${p.name} mua lại ${d.name} của ${owner.name}!`, "info");
     this.checkMonopoly(p);
@@ -1073,7 +1072,7 @@ export class GameEngine {
     const reason = this.monopolyOf(p.id);
     if (!reason) return;
     const others = this.activePlayers().filter((o) => o.id !== p.id).sort((a, b) => this.netWorth(b) - this.netWorth(a));
-    const label = { MONOPOLY_GROUPS: "độc quyền 3 cụm màu", MONOPOLY_SIDE: "độc quyền trọn một hàng", MONOPOLY_TRANSPORT: "độc quyền 3 bến xe", MONOPOLY_BEACH: "độc quyền du lịch biển" }[reason as "MONOPOLY_SIDE"];
+    const label = { MONOPOLY_GROUPS: "độc quyền 3 cụm màu", MONOPOLY_SIDE: "độc quyền trọn một hàng", MONOPOLY_TRANSPORT: "độc quyền 3 bến xe", MONOPOLY_BEACH: "độc quyền 4 bãi biển" }[reason as "MONOPOLY_SIDE"];
     this.log(p, `THẮNG ĐỘC QUYỀN — ${label}!`, "SYSTEM");
     this.finishGame(p.id, reason, [p.id, ...others.map((o) => o.id)]);
   }

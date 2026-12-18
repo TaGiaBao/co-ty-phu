@@ -3,7 +3,7 @@ import { GameEngine } from "../src/game/engine.ts";
 import { botStep } from "../src/game/bot.ts";
 import { cryptoRng } from "../src/game/rng.ts";
 import { CARDS } from "../src/data/cards.ts";
-import { BOARD, RULES } from "../src/data/board.ts";
+import { SIDES, BOARD, RULES } from "../src/data/board.ts";
 import type { Rng } from "../src/game/types.ts";
 
 /** RNG theo hàng đợi: giá trị đã nạp được dùng trước, hết thì trả min */
@@ -213,10 +213,13 @@ describe("Luật kiểu ZingPlay", () => {
     expect(e.players.map((p) => p.money)).toEqual([0, 1, 2, 3].map((k) => RULES.startMoney + k * RULES.seatBonus));
   });
 
-  it("độc quyền du lịch biển: sở hữu cả 3 bãi biển", () => {
+  it("độc quyền du lịch biển: sở hữu cả 4 bãi biển, mỗi dãy một bãi", () => {
     const { e, rng, a } = setup();
+    for (const [x, y] of SIDES) expect(BOARD.slice(x, y + 1).filter((d) => d.kind === "BEACH").length).toBe(1);
     e.tiles[17].owner = a.id;
     e.tiles[33].owner = a.id;
+    expect(e.monopolyOf(a.id)).toBeNull();
+    e.tiles[24].owner = a.id;
     a.tileIndex = 4;
     rng.push(1, 2); // → 7 (Biển Vũng Tàu)
     e.roll(a.id);
@@ -229,10 +232,10 @@ describe("Luật kiểu ZingPlay", () => {
     for (let k = 1; k < prices.length; k++) expect(prices[k]).toBeGreaterThan(prices[k - 1]);
   });
 
-  it("không còn ô Khí Tượng; 3 ô biển thuê tăng theo số ô biển sở hữu", () => {
+  it("không còn ô Khí Tượng; 4 ô biển thuê tăng theo số ô biển sở hữu", () => {
     expect(BOARD.some((b) => b.kind === "KHI_TUONG")).toBe(false);
     const beaches = BOARD.filter((b) => b.kind === "BEACH").map((b) => b.index);
-    expect(beaches).toEqual([7, 17, 33]);
+    expect(beaches).toEqual([7, 17, 24, 33]);
     const { e, b } = setup();
     e.tiles[7].owner = b.id;
     expect(e.baseRent(7, 7)).toBe(BOARD[7].rent![0]);
@@ -668,29 +671,32 @@ describe("Bãi biển 2 cấp: cờ → ô dù", () => {
   };
   const beach = BOARD[7];
 
-  it("mua kèm ô dù: trả thêm phí, tiền thuê gấp đôi", () => {
+  it("lần đầu dừng: chỉ cắm cờ dù đòi ô dù; lần 2 mới lên ô dù, thuê gấp đôi, tối đa 2 cấp", () => {
     const s = setup();
     land(s);
+    expect(s.e.snapshot().offer).toMatchObject({ kind: "BUY", maxLevel: 0 });
     expect(s.e.buy(s.a.id, 1).ok).toBe(true);
-    expect(s.e.tiles[7].level).toBe(1);
-    expect(s.a.money).toBe(RULES.startMoney - beach.price! - beach.buildCost!);
+    expect(s.e.tiles[7].level).toBe(0);
+    expect(s.a.money).toBe(RULES.startMoney - beach.price!);
+    expect(s.e.offer).toBeNull();
+    land(s);
+    expect(s.e.snapshot().offer).toMatchObject({ kind: "UPGRADE", tile: 7, maxLevel: 1, cost: beach.buildCost });
+    expect(s.e.upgradeTo(s.a.id, 7, 2).ok).toBe(false);
+    expect(s.e.upgradeTo(s.a.id, 7, 1).ok).toBe(true);
     expect(s.e.baseRent(7, 7)).toBe(beach.rent![0] * 2);
+    land(s);
     expect(s.e.offer).toBeNull();
   });
 
-  it("chỉ cắm cờ: không hỏi lại; lần sau dừng ở đó thì được cắm ô dù, tối đa 2 cấp", () => {
+  it("mua lại bãi của người khác: chưa được cắm ô dù ngay, phải dừng lại lần nữa", () => {
     const s = setup();
+    s.e.tiles[7].owner = s.b.id;
+    s.a.lap = 2;
     land(s);
-    s.e.buy(s.a.id, 0);
-    expect(s.e.tiles[7].level).toBe(0);
+    expect(s.e.takeover(s.a.id).ok).toBe(true);
     expect(s.e.offer).toBeNull();
     land(s);
     expect(s.e.offer).toMatchObject({ kind: "UPGRADE", tile: 7 });
-    expect(s.e.snapshot().offer).toMatchObject({ maxLevel: 1, cost: beach.buildCost });
-    expect(s.e.upgradeTo(s.a.id, 7, 2).ok).toBe(false);
-    expect(s.e.upgradeTo(s.a.id, 7, 1).ok).toBe(true);
-    land(s);
-    expect(s.e.offer).toBeNull();
   });
 
   it("xây miễn phí, bão, mưa đá không tính ô dù; bán được ô dù để trả nợ", () => {

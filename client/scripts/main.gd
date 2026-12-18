@@ -782,7 +782,7 @@ func _property_card(i: int, parent: Control) -> void:
 		parent.add_child(_ink("Xây mỗi nhà: %s  •  Landmark: %s  •  Thế chấp: %s" % [Game.fmt_short(d["buildCost"]), Game.fmt_short(d["buildCost"] * Game.rules.get("landmarkCostMult", 2)), Game.fmt_short(d["price"] * 0.5)], 13, C_MUTED, true))
 	elif kind == "BEACH":
 		var rb: Array = d["rent"]
-		parent.add_child(_ink("🚩 Cắm cờ: thuê %s   •   🏖 Cắm ô dù: thuê %s\nMỗi bãi biển có thêm: thuê ×2 (đủ 3 bãi là thắng độc quyền)." % [Game.fmt_short(rb[0]), Game.fmt_short(rb[mini(1, rb.size() - 1)])], 14, C_INK, true))
+		parent.add_child(_ink("🚩 Cắm cờ: thuê %s   •   🏖 Cắm ô dù: thuê %s\nMỗi bãi biển có thêm: thuê ×2 (đủ 4 bãi là THẮNG LUÔN)." % [Game.fmt_short(rb[0]), Game.fmt_short(rb[mini(1, rb.size() - 1)])], 14, C_INK, true))
 		if t.get("owner"):
 			parent.add_child(_ink("▶ Đang: " + _level_name(i, int(t.get("level", 0))), 14, Color("#0369a1"), true))
 	elif kind == "TRANSPORT":
@@ -834,7 +834,9 @@ func _dialog_buy(i: int) -> void:
 		_house_picker(v, i, 0, 2, price, true, Color("#16a34a"), func(level: int):
 			Game.net.send("property_action", {"action": "BUY", "level": level}))
 	elif beach:
-		_house_picker(v, i, 0, 1, price, true, Color("#0284c7"), func(level: int):
+		# lần đầu chỉ cắm cờ; ô dù để lần sau dừng lại
+		v.add_child(_ink("Lần đầu chỉ cắm cờ. Lần sau dừng lại đây sẽ được cắm ô dù.", 14, Color("#0369a1"), true))
+		_house_picker(v, i, 0, 0, price, true, Color("#0284c7"), func(level: int):
 			Game.net.send("property_action", {"action": "BUY", "level": level}))
 	else:
 		v.add_child(_ink("Tiền mặt sau khi mua: " + Game.fmt_money(money - price), 14, C_MUTED if money >= price else Color("#b91c1c"), true))
@@ -1261,11 +1263,11 @@ const RULES_TEXT := """• Bắt đầu với 15 triệu; người đi sau đư�
 • VÒNG 1: đáp thành phố trống thì mua đất và xây Lv1 hoặc Lv2. Chỉ xây được trên ô vừa dừng chân.
 • TỪ VÒNG 2 (đã qua Xuất Phát, xem số 🔁 trên thẻ): quay lại đất mình thì lên Lv3; đã có Lv3 thì xây LANDMARK.
 • Đáp đất người khác: trả tiền thuê (ô có chủ hiện sẵn mức thuê), rồi từ vòng 2 được MUA LẠI với giá ×1.5 giá trị đất + nhà (trừ Landmark) và xây tiếp lên Lv3. Nhà đổi sang màu người mua.
-• Đủ cụm màu: thuê ×2. BÃI BIỂN: mua thì cắm cờ, trả thêm 1 triệu cắm ô dù để thuê ×2; càng nhiều bãi thuê càng cao.
+• Đủ cụm màu: thuê ×2. BÃI BIỂN (mỗi dãy 1 ô): dừng lần đầu mua và cắm cờ, lần sau dừng lại trả 1 triệu cắm ô dù để thuê ×2; càng nhiều bãi thuê càng cao.
 • SÂN VẬN ĐỘNG TRỐNG ĐỒNG: tổ chức lễ hội ×3; tổ chức lại cùng thành phố ×4 → ×6 → ×10 → ×20.
 • SÂN BAY QUỐC TẾ: lượt sau bay tới ô bất kỳ. THUẾ (1 ô): nộp 10% tổng tài sản.
 • CƠ HỘI (4 ô, mỗi góc 1 ô): rút thẻ Cơ Hội hoặc thẻ KHÍ TƯỢNG. Mỗi thẻ khí tượng một tác dụng: ngập lụt, kẹt xe, nắng nóng, sương mù, mưa thuận, triều cường, bão, mưa đá, sấm sét, gió mùa, trời quang.
-• THẮNG ĐỘC QUYỀN ngay khi sở hữu: 3 cụm màu, HOẶC trọn một hàng, HOẶC cả 3 bến xe/ga, HOẶC cả 3 bãi biển.
+• THẮNG ĐỘC QUYỀN ngay khi sở hữu: 3 cụm màu, HOẶC trọn một hàng, HOẶC cả 3 bến xe/ga, HOẶC cả 4 bãi biển (mỗi dãy 1 bãi).
 • Tung đôi được tung tiếp; 3 lần đôi liên tiếp vào tù. Ra tù: tung đôi, nộp 500k, hoặc dùng Chìa khóa.
 • Thiếu tiền: bán nhà, thế chấp đất để trả; không trả được thì phá sản. Hết 30 vòng: ai giàu nhất thắng.
 • Rê chuột lên ô để xem chủ, mức thuê, lễ hội. Nhấn vào ô để xem chi tiết."""
@@ -1901,7 +1903,7 @@ func _show_game_over(s: Dictionary) -> void:
 		v.add_child(_ink("%s LÀ TỶ PHÚ!" % w["name"], 26, Color("#b45309"), true))
 		var why := {"MONOPOLY_GROUPS": "Thắng ĐỘC QUYỀN: sở hữu trọn 3 cụm màu!", "MONOPOLY_SIDE": "Thắng ĐỘC QUYỀN: sở hữu trọn một hàng!",
 			"MONOPOLY_TRANSPORT": "Thắng ĐỘC QUYỀN: sở hữu cả 3 bến xe, ga!",
-			"MONOPOLY_BEACH": "Thắng ĐỘC QUYỀN DU LỊCH: sở hữu cả 3 bãi biển!", "LAST_STANDING": "Mọi đối thủ đã phá sản.",
+			"MONOPOLY_BEACH": "Thắng ĐỘC QUYỀN DU LỊCH: sở hữu cả 4 bãi biển!", "LAST_STANDING": "Mọi đối thủ đã phá sản.",
 			"NET_WORTH": "Hết số vòng — giàu nhất bàn."}
 		v.add_child(_ink(why.get(s.get("winReason", ""), ""), 16, Color("#be185d"), true))
 	var rank: Array = s.get("ranking", [])

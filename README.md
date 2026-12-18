@@ -107,7 +107,7 @@ Luật chơi theo kiểu Cờ Tỷ Phú ZingPlay; đồ họa riêng của game 
 
 ## Bản đồ mới (sân vận động, sân bay, bãi biển)
 
-- **Ô 7, 17, 33** đổi từ Khí Tượng thành **bãi biển**: Biển Vũng Tàu, Biển Mỹ Khê, Biển Phú Quốc. Giá 2tr, không xây nhà, thuê 300k / 600k / 1.2tr theo số bãi biển cùng chủ. Mua xong cắm **cờ** màu người chơi; nâng cấp 2 (1tr) cắm **ô dù**, thuê ×2. Thẻ thời tiết gộp vào bộ Cơ Hội.
+- **Ô 7, 17, 24, 33** (mỗi dãy một bãi) đổi từ Khí Tượng thành **bãi biển**: Biển Vũng Tàu, Biển Mỹ Khê, Biển Phú Quốc. Giá 2tr, không xây nhà, thuê 300k / 600k / 1.2tr theo số bãi biển cùng chủ. Dừng lần đầu: mua và cắm **cờ** màu người chơi; lần sau dừng lại (1tr) cắm **ô dù**, thuê ×2. Thẻ thời tiết gộp vào bộ Cơ Hội.
 - **Ô 30** bỏ "Vào tù / Gặp CSGT", đổi thành **Sân Bay Quốc Tế**: lượt sau bay tới ô bất kỳ. Vẫn vào tù được khi tung đôi 3 lần hoặc rút thẻ.
 - **Ô 20** đổi thành **Sân Vận Động Trống Đồng**, vẽ bằng code trong `client/scripts/stadium.gd`. Dừng ở đây được chọn một thành phố của mình tổ chức lễ hội: tiền thuê ×3. Tổ chức lại cùng thành phố thì tăng ×4 → ×6 → ×10 → ×20. Đổi sang thành phố khác thì làm lại từ ×3. Message: `property_action {action: "FESTIVAL", tileId}`.
 - **Giá thành phố tăng dần** theo chiều kim đồng hồ, từ 600k (Nguyễn Huệ) tới 4tr (Landmark 81). Tiền thuê và phí xây tính theo thứ hạng (`src/data/board.ts`).
@@ -130,7 +130,7 @@ Thông số đã chỉnh:
 - Mua lại ×1.5.
 - Người đi sau được bù 900k cho mỗi lượt đứng sau.
 - Giới hạn 30 vòng.
-- Thêm kiểu thắng **độc quyền du lịch biển** (cả 3 bãi biển).
+- Thêm kiểu thắng **độc quyền du lịch biển** (cả 4 bãi biển).
 
 Bot giữ khoản dự phòng theo mức thuê nguy hiểm nhất trong 12 ô phía trước, ưu tiên mua hoặc mua lại ô giúp gom cụm và ô chặn đối thủ sắp gom đủ cụm. Khi được bay, bot chọn ô giúp gom cụm.
 

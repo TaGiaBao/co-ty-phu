@@ -26,9 +26,9 @@ const K = 1000;
 
 /**
  * Giá thành phố tăng dần theo chiều kim đồng hồ (thứ tự 0 → 39), từ 600k tới 4tr.
- * Tiền thuê & phí xây suy ra từ thứ hạng k (0..22) để mọi ô sau luôn đắt hơn ô trước.
+ * Tiền thuê & phí xây suy ra từ thứ hạng k (0..21) để mọi ô sau luôn đắt hơn ô trước.
  */
-const CITY_COUNT = 23;
+const CITY_COUNT = 22;
 /** Hệ số tiền thuê toàn bàn (cân bằng tốc độ ván — xem tools/balance_sim.ts) */
 const RENT_SCALE = Number(process.env.CTP_RENT_SCALE ?? 1.3);
 let cityRank = 0;
@@ -46,11 +46,12 @@ function p(index: number, name: string, group: string): TileDef {
 }
 
 function beach(index: number, name: string): TileDef {
-  // cấp 1 (mua): cắm cờ; cấp 2: cắm ô dù, tiền thuê gấp đôi
+  // lần đầu dừng (mua): chỉ cắm cờ; lần sau dừng lại bãi của mình: cắm ô dù, tiền thuê gấp đôi
   return { index, kind: "BEACH", name, price: 2000 * K, rent: [300 * K, 600 * K], buildCost: 1000 * K };
 }
 
 // Mỗi góc bàn cờ có một ô Cơ Hội ngay gần đó (2, 12, 22, 32); cả bàn chỉ có một ô Thuế (38).
+// Mỗi dãy có đúng một bãi biển (7, 17, 24, 33); sở hữu đủ 4 bãi là thắng ngay.
 export const BOARD: TileDef[] = [
   { index: 0, kind: "GO", name: "Xuất Phát" },
   p(1, "Đường Nguyễn Huệ", "HONG"),
@@ -76,7 +77,7 @@ export const BOARD: TileDef[] = [
   p(21, "Đường Trần Hưng Đạo", "XANH_LA"),
   { index: 22, kind: "CO_HOI", name: "Cơ Hội" },
   p(23, "Đường Nguyễn Du", "XANH_LA"),
-  p(24, "Đường Phan Đình Phùng", "XANH_LA"),
+  beach(24, "Biển Sầm Sơn"),
   { index: 25, kind: "TRANSPORT", name: "Bến Xe Mỹ Đình", price: 2000 * K, rent: [250 * K] },
   p(26, "Phố Hàng Ngang", "XANH_DUONG"),
   p(27, "Phố Hàng Đào", "XANH_DUONG"),

@@ -45,7 +45,7 @@ const GROUP_COLOR := {
 }
 ## Biểu tượng ô đặc biệt: 4 ô Cơ Hội gần 4 góc, 1 ô Thuế, bến xe/ga, bãi biển, điện nước
 const ICONS := {2: "icon_2", 12: "icon_17", 22: "icon_2", 32: "icon_17", 38: "money", 5: "icon_5", 15: "icon_15", 25: "icon_25",
-	7: "beach", 17: "beach", 33: "beach", 4: "icon_12", 28: "icon_28"}
+	7: "beach", 17: "beach", 24: "beach", 33: "beach", 4: "icon_12", 28: "icon_28"}
 const HOUSE_TEX := ["", "house_lv1", "house_lv2", "house_lv3", "house_tower"]
 const SLOTS := [Vector2(-26, -6), Vector2(22, -10), Vector2(-6, 14), Vector2(30, 12)]
 const PAWN_HEIGHT := 104.0
@@ -474,7 +474,7 @@ static func short_name(def: Dictionary) -> String:
 		n = n.substr(6)
 	elif n.begins_with("Phố ") and not n.begins_with("Phố Cổ"):
 		n = n.substr(4)
-	const SHORT := {"Biển Vũng Tàu": "Vũng Tàu", "Biển Mỹ Khê": "Mỹ Khê", "Biển Phú Quốc": "Phú Quốc", "Bến Xe Miền Đông": "BX Miền Đông", "Bến Xe Mỹ Đình": "BX Mỹ Đình", "Nhà Thờ Đức Bà": "Nhà Thờ Đức Bà",
+	const SHORT := {"Biển Vũng Tàu": "Vũng Tàu", "Biển Mỹ Khê": "Mỹ Khê", "Biển Phú Quốc": "Phú Quốc", "Biển Sầm Sơn": "Sầm Sơn", "Bến Xe Miền Đông": "BX Miền Đông", "Bến Xe Mỹ Đình": "BX Mỹ Đình", "Nhà Thờ Đức Bà": "Nhà Thờ Đức Bà",
 		"Thủy Điện Trị An": "Trị An", "Phố Cổ Hội An": "Hội An"}
 	n = SHORT.get(n, n)
 	return n.to_upper()
